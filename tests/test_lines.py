@@ -47,6 +47,19 @@ def test_every_line_is_well_formed() -> None:
             assert not line.romaji, f"{line.id} should not carry romaji"
 
 
+def test_japanese_bank_fills_every_mood_and_level() -> None:
+    """Japanese is the flagship language: no empty cell in the 7 x 5 grid."""
+
+    grid: dict[tuple[str, int], int] = {}
+    for line in lines.LINES:
+        if line.lang == "ja":
+            key = (line.category, line.intensity)
+            grid[key] = grid.get(key, 0) + 1
+    for category in lines.CATEGORIES:
+        for level in range(1, 6):
+            assert grid.get((category, level), 0) >= 3, (category, level)
+
+
 def test_every_language_covers_every_intensity() -> None:
     for code in lines.LANGUAGES:
         levels = {line.intensity for line in lines.LINES if line.lang == code}
