@@ -53,6 +53,43 @@ def test_categories_are_all_populated_per_language_or_fallback_exists() -> None:
         assert [line for line in lines.LINES if line.category == category], category
 
 
+def test_sample_lines_is_deterministic_and_leaves_the_selector_alone() -> None:
+    first = [line.id for line in lines.sample_lines(2)]
+    second = [line.id for line in lines.sample_lines(2)]
+    assert first == second
+    assert first, "level 2 must produce a preview line"
+    # Opening the control panel is not a taunt: it must not spend the
+    # no-repeat history that the dialogue selector relies on.
+    selector = lines.TauntSelector(rng=random.Random(11))
+    lines.sample_lines(1)
+    lines.sample_lines(3)
+    assert selector.recent_ids == ()
+
+
+def test_sample_lines_handles_bad_input_and_respects_level() -> None:
+    for bad in (None, "", 0, 99, "abc", -3, 2.7):
+        assert isinstance(lines.sample_lines(bad), list)
+    low = lines.sample_lines(1)
+    assert low and low[0].intensity == 1
+    high = lines.sample_lines(3, limit=2)
+    assert high and high[0].intensity == 3
+    assert all(line.intensity <= 3 for line in high)
+
+
+def test_panel_payload_exposes_the_keys_the_tsx_reads() -> None:
+    """ui/panel.tsx renders these names; renaming one silently blanks the panel."""
+
+    picked = lines.sample_lines(2)
+    assert picked
+    payload = lines.as_payload(picked[0])
+    for key in ("text", "translation_zh", "language_name", "category_name"):
+        assert key in payload, key
+    assert payload["translation_zh"].strip()
+    # The panel preview follows the configured default language.
+    assert lines.sample_lines(2, language="zh")[0].lang == "zh"
+    assert lines.sample_lines(2, language="ko")[0].lang == "ko"
+
+
 def test_selector_respects_language_category_and_intensity() -> None:
     selector = lines.TauntSelector(rng=random.Random(7))
     for _ in range(80):

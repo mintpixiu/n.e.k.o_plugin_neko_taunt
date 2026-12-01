@@ -1,0 +1,174 @@
+import {
+  Button,
+  Card,
+  Page,
+  Progress,
+  RefreshButton,
+  SegmentedControl,
+  Stack,
+  StatusBadge,
+  Text,
+  Tip,
+  useLocalState,
+  useToast,
+} from "@neko/plugin-ui"
+import type { HostedAction, PluginSurfaceProps } from "@neko/plugin-ui"
+
+/**
+ * Control panel for the 杂鱼等级 (taunt intensity).
+ *
+ * One job only: pick level 1 / 2 / 3 and show what that level sounds like.
+ * Everything durable lives in Python — this file only renders props.state and
+ * calls the single exposed action (`taunt_set_intensity`).
+ */
+
+type SampleLine = {
+  line_id?: string
+  text?: string
+  translation_zh?: string
+  romaji?: string
+  language_name?: string
+  category_name?: string
+  tone?: string
+  intensity?: number
+}
+
+type PanelState = {
+  intensity?: number
+  min_intensity?: number
+  max_intensity?: number
+  intensity_name?: string
+  sample?: SampleLine | null
+  samples?: SampleLine[]
+  library_total?: number
+  by_language?: Record<string, number>
+  auto_taunt?: boolean
+}
+
+// Fallbacks keep the panel readable even before any i18n bundle is loaded.
+const LEVEL_FALLBACK: Record<number, string> = {
+  1: "轻飘飘",
+  2: "标准雌小鬼",
+  3: "更欠揍",
+}
+
+const LEVEL_HINT_FALLBACK: Record<number, string> = {
+  1: "只撒撒娇、拖个长音，杀伤力最低。",
+  2: "标准雌小鬼：杂鱼♡ 的味道刚刚好。",
+  3: "更欠揍一些，但仍然只是玩闹。",
+}
+
+export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
+  const { t } = props
+  const toast = useToast()
+  const state: PanelState = props.state || {}
+  const actions: HostedAction[] = Array.isArray(props.actions) ? props.actions : []
+  const samples: SampleLine[] = Array.isArray(state.samples) ? state.samples : []
+  const current = typeof state.intensity === "number" ? state.intensity : 2
+  const maxLevel =
+    typeof state.max_intensity === "number" && state.max_intensity > 0 ? state.max_intensity : 3
+  const [sampleIndex, setSampleIndex] = useLocalState<number>("tauntSampleIndex", 0)
+  const [busyLevel, setBusyLevel] = useLocalState<number>("tauntBusyLevel", 0)
+
+  const setLevel = actions.find((action) => action.id === "taunt_set_intensity")
+  const index = samples.length > 0 ? sampleIndex % samples.length : 0
+  const sample = samples.length > 0 ? samples[index] : state.sample || null
+  const percent = Math.round((current / maxLevel) * 100)
+
+  const levelOptions = [1, 2, 3].map((level) => ({
+    value: level,
+    label: t("panel.level." + level, { defaultValue: LEVEL_FALLBACK[level] }),
+  }))
+
+  async function applyLevel(next: number) {
+    const level = Number(next)
+    if (!Number.isFinite(level) || level === current || busyLevel !== 0) return
+    if (!setLevel) {
+      toast.error(t("panel.noAction", { defaultValue: "这个面板没有可用的调整动作。" }))
+      return
+    }
+    setBusyLevel(level)
+    try {
+      await props.api.call("taunt_set_intensity", { intensity: level })
+      await props.api.refresh()
+      toast.success(t("panel.applied", { defaultValue: "杂鱼等级已更新。" }))
+    } catch (error) {
+      toast.error(t("panel.failed", { defaultValue: "调整失败，请稍后再试。" }))
+    } finally {
+      setBusyLevel(0)
+    }
+  }
+
+  function nextSample() {
+    if (samples.length <= 1) return
+    setSampleIndex((index + 1) % samples.length)
+  }
+
+  return (
+    <Page
+      title={t("panel.title", { defaultValue: "杂鱼等级" })}
+      subtitle={t("panel.subtitle", { defaultValue: "决定猫娘骂你有多欠揍。" })}
+    >
+      <Stack gap={12}>
+        <Card title={t("panel.levelCard", { defaultValue: "强度" })}>
+          <Stack gap={10}>
+            <SegmentedControl
+              value={current}
+              options={levelOptions}
+              disabled={busyLevel !== 0 || !setLevel}
+              onChange={(value) => {
+                void applyLevel(Number(value))
+              }}
+            />
+            <Progress label={t("panel.strength", { defaultValue: "强度" })} value={percent} />
+            <Stack gap={4}>
+              <StatusBadge
+                tone="primary"
+                label={current + " · " + t("panel.level." + current, { defaultValue: "" })}
+              />
+              <Text>
+                {t("panel.level." + current + ".hint", {
+                  defaultValue: LEVEL_HINT_FALLBACK[current] || "",
+                })}
+              </Text>
+            </Stack>
+          </Stack>
+        </Card>
+
+        <Card title={t("panel.previewCard", { defaultValue: "这个等级会说成这样" })}>
+          <Stack gap={8}>
+            {sample ? (
+              <Stack gap={4}>
+                <Text>{sample.text}</Text>
+                {sample.translation_zh ? <Text>{sample.translation_zh}</Text> : null}
+                {sample.romaji ? <Text>{sample.romaji}</Text> : null}
+                <Stack gap={4}>
+                  {sample.language_name ? (
+                    <StatusBadge tone="info" label={sample.language_name} />
+                  ) : null}
+                  {sample.category_name ? (
+                    <StatusBadge tone="default" label={sample.category_name} />
+                  ) : null}
+                </Stack>
+              </Stack>
+            ) : (
+              <Text>{t("panel.noSample", { defaultValue: "这个等级暂时没有示例。" })}</Text>
+            )}
+            <Button disabled={samples.length <= 1} onClick={nextSample}>
+              {t("panel.nextSample", { defaultValue: "换一句看看" })}
+            </Button>
+          </Stack>
+        </Card>
+
+        <Tip>
+          {t("panel.boundary", {
+            defaultValue:
+              "三个等级都只是玩闹式嘲讽：没有人身攻击、外貌羞辱、性暗示或威胁。说一句「别骂了」就会停。",
+          })}
+        </Tip>
+
+        <RefreshButton label={t("panel.refresh", { defaultValue: "刷新" })} />
+      </Stack>
+    </Page>
+  )
+}

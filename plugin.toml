@@ -11,7 +11,7 @@ keywords = [
     "zako", "mesugaki", "taunt", "tease", "insult", "자코", "메스가키", "한국어",
     "neko_taunt", "taunt_now",
 ]
-version = "1.0.2"
+version = "1.1.0"
 entry = "plugin.plugins.neko_taunt:NekoTauntPlugin"
 
 [plugin.author]
@@ -27,6 +27,16 @@ locales_dir = "i18n"
 
 [plugin.ui]
 enabled = true
+
+# Hosted TSX control panel: one job — pick the 杂鱼等级 (taunt intensity).
+# `context` must match a @ui.context(id=...) provider in __init__.py; the panel
+# only needs to read state and call the one action.
+[[plugin.ui.panel]]
+id = "taunt_level"
+title = "杂鱼等级"
+entry = "ui/panel.tsx"
+context = "taunt_panel"
+permissions = ["state:read", "action:call"]
 
 [[plugin.ui.guide]]
 id = "guide"

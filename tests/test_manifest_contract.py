@@ -16,6 +16,17 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "plugin.toml"
 ENTRY = ROOT / "__init__.py"
+PANEL_ENTRY = ROOT / "ui" / "panel.tsx"
+# Mirrors plugin/core/ui_manifest.py PERMISSIONS in the N.E.K.O host.
+ALLOWED_SURFACE_PERMISSIONS = {
+    "state:read",
+    "config:read",
+    "config:write",
+    "action:call",
+    "document:parse",
+    "logs:read",
+    "runs:read",
+}
 
 
 def _manifest() -> dict:
@@ -142,13 +153,70 @@ def test_locale_files_are_complete_and_consistent() -> None:
         data = json.loads((ROOT / "i18n" / f"{locale}.json").read_text(encoding="utf-8"))
         assert data["plugin.name"].strip()
         assert data["plugin.description"].strip()
-        for key in ("taunt_speak", "taunt_preview", "taunt_library", "taunt_status"):
+        for key in ("taunt_speak", "taunt_preview", "taunt_library", "taunt_status",
+                    "taunt_set_intensity"):
             assert data[f"action.{key}"].strip(), (locale, key)
+        # The hosted control panel resolves its strings through the same bundle.
+        for key in ("panel.title", "panel.subtitle", "panel.boundary",
+                    "panel.level.1", "panel.level.2", "panel.level.3",
+                    "panel.level.1.hint", "panel.level.2.hint", "panel.level.3.hint"):
+            assert data[key].strip(), (locale, key)
         if base is None:
             base = set(data)
         else:
             assert set(data) == base, f"{locale} locale keys drifted"
     assert base is not None
+
+
+def _surfaces(kind: str) -> list[dict]:
+    ui = _manifest()["plugin"].get("ui") or {}
+    items = ui.get(kind) or []
+    return [dict(item) for item in items if isinstance(item, dict)]
+
+
+def test_hosted_panel_is_declared_and_matches_the_host_contract() -> None:
+    ui = _manifest()["plugin"]["ui"]
+    assert ui["enabled"] is True
+    panels = _surfaces("panel")
+    assert panels, "the control panel must be declared as [[plugin.ui.panel]]"
+    panel = panels[0]
+    assert panel["id"] == "taunt_level"
+    assert panel["entry"] == "ui/panel.tsx"
+    assert panel["context"] == "taunt_panel"
+    permissions = set(panel.get("permissions") or [])
+    assert permissions <= ALLOWED_SURFACE_PERMISSIONS, permissions
+    assert {"state:read", "action:call"} <= permissions
+    assert PANEL_ENTRY.is_file(), "ui/panel.tsx must exist next to plugin.toml"
+
+
+def test_panel_tsx_respects_the_hosted_runtime_rules() -> None:
+    source = PANEL_ENTRY.read_text(encoding="utf-8")
+    assert "export default function" in source
+    assert "@neko/plugin-ui" in source
+    # Hosted TSX runs in an isolated iframe with a lightweight renderer.
+    for banned in (
+        "dangerouslySetInnerHTML",
+        "localStorage",
+        "sessionStorage",
+        "window.confirm",
+        "window.alert",
+        "document.",
+        "import(",
+    ):
+        assert banned not in source, f"hosted TSX must not use {banned}"
+    # Only the host UI kit may be imported (plus relative files, which we do not use).
+    for specifier in re.findall(r'from\s+"([^"]+)"', source):
+        assert specifier == "@neko/plugin-ui", specifier
+    # The runtime checker rejects a bare `api.` token: always write props.api.*.
+    assert re.search(r"(?<![\w.])api\.", source) is None
+
+
+def test_panel_context_and_action_are_wired_to_the_manifest() -> None:
+    tree = ast.parse(ENTRY.read_text(encoding="utf-8"))
+    panel = _surfaces("panel")[0]
+    assert panel["context"] in _decorated_ids(tree, "context", "id"), "missing @ui.context provider"
+    assert "taunt_set_intensity" in _decorated_ids(tree, "action", "id")
+    assert "taunt_set_intensity" in _decorated_ids(tree, "plugin_entry", "id")
 
 
 def test_config_schema_covers_every_manifest_key() -> None:

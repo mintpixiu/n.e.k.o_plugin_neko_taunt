@@ -907,6 +907,45 @@ def library_summary(
     }
 
 
+def sample_lines(
+    intensity: Any,
+    *,
+    language: str = "ja",
+    category: str = "auto",
+    limit: int = 4,
+) -> list[TauntLine]:
+    """Return representative lines for one level, without touching the selector.
+
+    The control panel previews what a level sounds like.  It must stay pure:
+    opening the panel is not a taunt, so it must not consume the no-repeat
+    history of :class:`TauntSelector` (otherwise the panel would silently
+    starve the dialogue selector).  Selection is deterministic: same level in,
+    same lines out.
+    """
+
+    level = clamp_intensity(intensity, 2)
+    lang = normalize_language(language, "ja")
+    cat = normalize_category(category)
+    wanted = max(1, min(12, int(limit)))
+
+    exact: list[TauntLine] = []
+    lower: list[TauntLine] = []
+    for line in LINES:
+        if line.lang != lang:
+            continue
+        if cat != "auto" and line.category != cat:
+            continue
+        if line.intensity == level:
+            exact.append(line)
+        elif line.intensity < level:
+            lower.append(line)
+
+    # Exact-level lines first (highest intensity wins for a level-3 preview),
+    # then quieter lines so level 3 still shows something on a thin bank.
+    lower.sort(key=lambda line: line.intensity, reverse=True)
+    return (exact + lower)[:wanted]
+
+
 def delivery_prompt(
     line: TauntLine,
     *,

@@ -31,7 +31,7 @@
 │ N.E.K.O Host                                                │
 │  ┌───────────────────────┐      ┌────────────────────────┐  │
 │  │ Dialogue LLM          │      │ Plugin Center           │  │
-│  │  @llm_tool neko_taunt │      │  entries / UI actions   │  │
+│  │  @llm_tool neko_taunt │      │ entries / UI actions    │  │
 │  └───────────┬───────────┘      └───────────┬────────────┘  │
 │              │ tool call                    │ trigger        │
 │              ▼                              ▼                │
@@ -41,6 +41,8 @@
 │  │  ├─ taunt_speak  ── push_message(ai_behavior=respond) │  │
 │  │  ├─ taunt_proactive ── 先读宿主主动搭话开关            │  │
 │  │  ├─ taunt_status / taunt_mode                         │  │
+│  │  ├─ taunt_set_intensity ── 1/2/3 档强度（面板按钮）    │  │
+│  │  ├─ ui/panel.tsx + @ui.context("taunt_panel")         │  │
 │  │  ├─ auto_taunt_tick (opt-in timer)                    │  │
 │  │  ├─ host_proactive.py: loopback GET /api/proactive/mode│  │
 │  │  └─ lines.py: 146 lines + TauntSelector               │  │
@@ -51,8 +53,9 @@
 | 文件 | 职责 |
 |---|---|
 | `lines.py` | 纯数据 + 纯逻辑：台词、分类、语言权重、情境推断、免打扰、提示渲染。无 SDK 依赖，可在 Linux CI 直接 import。 |
+| `ui/panel.tsx` | Hosted UI 控制面板「杂鱼等级」：1/2/3 档切换 + 该档示例台词预览。只渲染 `props.state`、只调用一个 action。 |
 | `host_proactive.py` | 只读宿主主动搭话开关：loopback URL 校验、响应解析、30 秒缓存。 |
-| `__init__.py` | SDK facade：生命周期、配置、LLM 工具、七个入口、可选的定时器与 `push_message`。 |
+| `__init__.py` | SDK facade：生命周期、配置、LLM 工具、八个入口、控制面板 context、可选的定时器与 `push_message`。 |
 | `plugin.toml` | 身份、SDK 约束、`[taunt]` 默认配置。 |
 | `config.schema.json` | 配置面板字段与四语说明。 |
 | `i18n/` | 插件名 / 描述 / 按钮的 zh-CN、en、ja、ko。 |
@@ -164,6 +167,28 @@ class TauntLine:
 ### 6.4 预览 / 语录库 / 状态
 
 纯读取，不推送。`metadata.result_kind="event"`，避免宿主把查询回执当成「任务完成汇报」。
+
+### 6.5 控制面板：杂鱼等级（Hosted UI）
+
+`[[plugin.ui.panel]]` 声明一个 `ui/panel.tsx` 面板（`context = "taunt_panel"`，
+权限只有 `state:read` + `action:call`）。它只解决一件事：**用 1/2/3 三个档位控制强度**。
+
+- `@ui.context(id="taunt_panel")` 提供 `props.state`：
+  `intensity` / `min_intensity` / `max_intensity` / `intensity_name` / `language` /
+  `sample`（首句）/ `samples`（同档候选）/ `library_total` / `by_language` / `auto_taunt`。
+  预览语言跟着 `default_language` 走（`auto` / `mix` 按日语预览）。
+- `@ui.action(id="taunt_set_intensity")` 挂在同名 `@plugin_entry` 上，
+  入口把 `default_intensity` 收敛到 1–3、写内存、尝试 `config.update`，
+  返回 `intensity / previous_intensity / persisted / sample`；持久化失败仍然生效，
+  只是 `persisted=false`（与 `taunt_mode` 同一套约定）。
+- 预览用 `lines.sample_lines()` 而不是 `TauntSelector.select()`：
+  面板只是「看」，不该消耗对话选择器的去重历史，也不该让面板拖慢真正的嘲讽。
+- 面板文案走 `props.t("panel.*")`，四语都在 `i18n/<locale>.json`；
+  等级名与含义在面板里翻译，Python 不掺 locale 字符串。
+
+`ui/panel.tsx` 受宿主约束：只能 `import` `@neko/plugin-ui`，必须是 `export default function`，
+没有 `localStorage` / `window.confirm` / 动态 `import()`，且必须写完整的 `props.api.call(...)`
+（裸 `api.` 会被宿主检查器拒绝）。
 
 ## 7. 自动模式状态机
 

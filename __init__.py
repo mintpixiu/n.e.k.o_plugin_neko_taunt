@@ -141,6 +141,22 @@ MODE_SCHEMA: Dict[str, Any] = {
 
 STATUS_SCHEMA: Dict[str, Any] = {"type": "object", "properties": {}, "required": []}
 
+INTENSITY_SCHEMA: Dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "intensity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3,
+            "default": 2,
+            "description": (
+                "杂鱼等级：1 = 轻飘飘的撒娇式，2 = 标准雌小鬼，3 = 更欠揍（仍然只是玩闹）。"
+            ),
+        },
+    },
+    "required": ["intensity"],
+}
+
 # ---------------------------------------------------------------------------
 # Descriptions (written for the dialogue model and for Market reviewers)
 # ---------------------------------------------------------------------------
@@ -199,6 +215,12 @@ TAUNT_MODE_DESCRIPTION = (
     "默认跟随 N.E.K.O 的主动搭话开关：宿主关闭主动搭话时绝不主动打扰；"
     "间隔传 0 表示跟随宿主主动搭话间隔（最低 5 分钟）。"
     "仍受每次会话上限和免打扰时段限制，关闭时立即停止。"
+)
+
+TAUNT_SET_LEVEL_DESCRIPTION = (
+    "调整「杂鱼等级」（嘲讽强度）：1 = 轻飘飘的撒娇式，2 = 标准雌小鬼，3 = 更欠揍。"
+    "写入默认强度，之后不指定 intensity 的嘲讽都按这个等级选词；"
+    "只影响选词档位，不会解锁任何真正冒犯的内容。也用于控制面板的等级按钮。"
 )
 
 # ---------------------------------------------------------------------------
@@ -404,6 +426,41 @@ class NekoTauntPlugin(NekoPluginBase):
         if not submitted:
             self.logger.warning("[neko_taunt] push rejected: {}", reason or "unknown")
         return submitted, reason
+
+    # ------------------------------------------------------------------
+    # Control panel (hosted UI)
+    # ------------------------------------------------------------------
+
+    @ui.context(id="taunt_panel", title="杂鱼等级")
+    async def taunt_panel_context(self):
+        """Provide ``props.state`` for ``ui/panel.tsx``.
+
+        Pure read: the panel preview must not spend the selector's no-repeat
+        history, so it uses ``lines.sample_lines`` instead of ``select``.
+        """
+
+        level = int(self._cfg.get("default_intensity", 2))
+        # Preview the language the next taunt would actually use.  `auto` and
+        # `mix` resolve to Japanese here (that is also the bank's centre).
+        configured = str(self._cfg.get("default_language", "ja"))
+        language = configured if configured in {"ja", "zh", "en", "ko"} else "ja"
+        samples = [
+            lines.as_payload(line)
+            for line in lines.sample_lines(level, language=language)
+        ]
+        library = lines.counts()
+        return {
+            "intensity": level,
+            "min_intensity": 1,
+            "max_intensity": 3,
+            "intensity_name": lines.INTENSITY_LABELS.get(level, ""),
+            "language": language,
+            "sample": samples[0] if samples else None,
+            "samples": samples,
+            "library_total": library["total"],
+            "by_language": library["by_language"],
+            "auto_taunt": bool(self._cfg.get("auto_taunt", False)),
+        }
 
     # ------------------------------------------------------------------
     # LLM tool
@@ -776,6 +833,54 @@ class NekoTauntPlugin(NekoPluginBase):
             "interval_minutes": minutes,
             "follow_host_proactive": follow_host,
             "persisted": persisted,
+        })
+
+    @ui.action(
+        id="taunt_set_intensity",
+        label="调整杂鱼等级",
+        icon="sliders",
+        tone="primary",
+        order=50,
+    )
+    @plugin_entry(
+        id="taunt_set_intensity",
+        name="调整杂鱼等级强度",
+        description=TAUNT_SET_LEVEL_DESCRIPTION,
+        input_schema=INTENSITY_SCHEMA,
+        llm_result_fields=["summary"],
+        metadata={"result_kind": "event", "expires_in_s": 30},
+    )
+    async def taunt_set_intensity_entry(
+        self,
+        *,
+        intensity: Any = None,
+        **_,
+    ):
+        previous = int(self._cfg.get("default_intensity", 2))
+        level = lines.clamp_intensity(intensity, previous)
+        self._cfg = lines.normalize_config({**self._cfg, "default_intensity": level})
+
+        persisted = False
+        try:
+            await self.config.update({"taunt": dict(self._cfg)}, timeout=5.0)
+            persisted = True
+        except Exception as exc:
+            self.logger.warning("[neko_taunt] config persist failed: {}", type(exc).__name__)
+
+        name = lines.INTENSITY_LABELS.get(level, "")
+        sample = lines.sample_lines(level)
+        summary = (
+            f"杂鱼等级已调到 {level} 级（{name}）"
+            + ("（已写入配置）" if persisted else "（仅本次运行生效）")
+        )
+        self.logger.info("[neko_taunt] intensity {} -> {}", previous, level)
+        return Ok({
+            "summary": summary,
+            "intensity": level,
+            "intensity_name": name,
+            "previous_intensity": previous,
+            "persisted": persisted,
+            "sample": lines.as_payload(sample[0]) if sample else None,
         })
 
     # ------------------------------------------------------------------
