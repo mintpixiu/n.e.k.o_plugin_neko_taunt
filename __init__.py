@@ -48,7 +48,7 @@ from . import host_proactive, lines
 # JSON schemas shared by entries and tools
 # ---------------------------------------------------------------------------
 
-LANG_ENUM = ["auto", "ja", "zh", "en", "ko", "mix"]
+LANG_ENUM = ["auto", *lines.LANGUAGES, "mix"]
 CATEGORY_ENUM = ["auto", *lines.CATEGORIES]
 
 TAUNT_SCHEMA: Dict[str, Any] = {
@@ -59,8 +59,8 @@ TAUNT_SCHEMA: Dict[str, Any] = {
             "enum": LANG_ENUM,
             "default": "auto",
             "description": (
-                "auto = 按插件配置（默认日语 ja）；ja/zh/en/ko 指定语言；"
-                "mix = 以日语为主随机混入中/英/韩（日语约 60%）。"
+                "auto = 按插件配置（默认日语 ja）；ja/zh/tw/en/ko/es/fr/de/ru/th/vi/id 指定语言；"
+                "mix = 以日语为主随机混入其他语言（日语约 35%）。"
             ),
         },
         "category": {
@@ -76,9 +76,12 @@ TAUNT_SCHEMA: Dict[str, Any] = {
         "intensity": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 3,
+            "maximum": 5,
             "default": 2,
-            "description": "1=轻飘飘撒娇，2=标准雌小鬼，3=更欠揍（仍只是玩闹）。不传用配置默认值。",
+            "description": (
+                "1=轻飘飘撒娇，2=标准雌小鬼，3=更欠揍，4=更毒舌，5=极限玩闹（都只是玩闹）。"
+                "不传用配置默认值。"
+            ),
         },
         "situation": {
             "type": "string",
@@ -147,10 +150,11 @@ INTENSITY_SCHEMA: Dict[str, Any] = {
         "intensity": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 3,
+            "maximum": 5,
             "default": 2,
             "description": (
-                "杂鱼等级：1 = 轻飘飘的撒娇式，2 = 标准雌小鬼，3 = 更欠揍（仍然只是玩闹）。"
+                "杂鱼等级：1 = 轻飘飘的撒娇式，2 = 标准雌小鬼，3 = 更欠揍，"
+                "4 = 更毒舌，5 = 极限玩闹（都只是玩闹）。"
             ),
         },
     },
@@ -162,15 +166,15 @@ INTENSITY_SCHEMA: Dict[str, Any] = {
 # ---------------------------------------------------------------------------
 
 TAUNT_TOOL_DESCRIPTION = (
-    "从「猫娘嘲讽语录库」里取一句，交给你用角色口吻说出来。台词覆盖中文、日语、"
-    "英语、韩语，以日语为主（含「杂鱼♡」等雌小鬼台词）。\n\n"
+    "从「猫娘嘲讽语录库」里取一句，交给你用角色口吻说出来。台词覆盖 12 种语言"
+    "（中/日/英/韩/繁中/西/法/德/俄/泰/越/印尼），以日语为主（含「杂鱼♡」等雌小鬼台词）。\n\n"
     "调用时机：主人说「骂我」「嘲讽我」「叫我杂鱼」「来点雌小鬼台词」"
     "「用日语嘲讽我」「猫娘还没到，说点什么」；或者主人刚输了/失误了/等太久，"
     "你想主动逗他一句。\n\n"
     "参数：\n"
-    "  language: auto（按配置，默认日语）/ ja / zh / en / ko / mix。\n"
+    "  language: auto（按配置，默认日语）/ 具体语言代码 / mix。\n"
     "  category: auto，或 zako / clumsy / slow / lose / idle / clingy / praise。\n"
-    "  intensity: 1 轻 / 2 标准 / 3 更欠揍；不传用配置默认值。\n"
+    "  intensity: 1 轻 / 2 标准 / 3 更欠揍 / 4 更毒舌 / 5 极限玩闹；不传用配置默认值。\n"
     "  situation: 主人刚发生的事，例如「游戏输了」「等你等太久」。\n\n"
     "返回的 line 要原样说出来（最多加一个语气词），不要改成安慰、不要解释台词。"
     "规则：" + lines.TAUNT_RULES
@@ -178,7 +182,8 @@ TAUNT_TOOL_DESCRIPTION = (
 
 TAUNT_NOW_DESCRIPTION = (
     "取一句猫娘嘲讽台词并返回给对话模型，用于「现在立刻嘲讽主人一句」。"
-    "覆盖中/日/英/韩，以日语为主；不主动推送消息，由当前对话直接说出来。"
+    "覆盖 12 种语言（中/日/英/韩/繁中/西/法/德/俄/泰/越/印尼），以日语为主；"
+    "不主动推送消息，由当前对话直接说出来。"
     "适用于「骂我」「嘲讽我」「叫我杂鱼」「用日语嘲讽」「猫娘还没到」等要求。"
 )
 
@@ -218,7 +223,8 @@ TAUNT_MODE_DESCRIPTION = (
 )
 
 TAUNT_SET_LEVEL_DESCRIPTION = (
-    "调整「杂鱼等级」（嘲讽强度）：1 = 轻飘飘的撒娇式，2 = 标准雌小鬼，3 = 更欠揍。"
+    "调整「杂鱼等级」（嘲讽强度）：1 = 轻飘飘，2 = 标准雌小鬼，3 = 更欠揍，"
+    "4 = 更毒舌，5 = 极限玩闹。"
     "写入默认强度，之后不指定 intensity 的嘲讽都按这个等级选词；"
     "只影响选词档位，不会解锁任何真正冒犯的内容。也用于控制面板的等级按钮。"
 )
@@ -443,7 +449,7 @@ class NekoTauntPlugin(NekoPluginBase):
         # Preview the language the next taunt would actually use.  `auto` and
         # `mix` resolve to Japanese here (that is also the bank's centre).
         configured = str(self._cfg.get("default_language", "ja"))
-        language = configured if configured in {"ja", "zh", "en", "ko"} else "ja"
+        language = configured if configured in lines.LANGUAGES else "ja"
         samples = [
             lines.as_payload(line)
             for line in lines.sample_lines(level, language=language)
@@ -452,7 +458,7 @@ class NekoTauntPlugin(NekoPluginBase):
         return {
             "intensity": level,
             "min_intensity": 1,
-            "max_intensity": 3,
+            "max_intensity": 5,
             "intensity_name": lines.INTENSITY_LABELS.get(level, ""),
             "language": language,
             "sample": samples[0] if samples else None,

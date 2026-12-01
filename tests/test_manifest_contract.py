@@ -80,7 +80,7 @@ def test_sdk_and_runtime_defaults() -> None:
     # Starting the plugin must not begin taunting on its own.
     assert manifest["taunt"]["auto_taunt"] is False
     assert manifest["taunt"]["default_language"] == "ja"
-    assert 1 <= manifest["taunt"]["default_intensity"] <= 3
+    assert 1 <= manifest["taunt"]["default_intensity"] <= 5
     assert manifest["taunt"]["quiet_hours"]
     assert manifest["taunt"]["auto_taunt_interval_minutes"] == 0
     assert manifest["taunt"]["follow_host_proactive"] is True
@@ -159,7 +159,9 @@ def test_locale_files_are_complete_and_consistent() -> None:
         # The hosted control panel resolves its strings through the same bundle.
         for key in ("panel.title", "panel.subtitle", "panel.boundary",
                     "panel.level.1", "panel.level.2", "panel.level.3",
-                    "panel.level.1.hint", "panel.level.2.hint", "panel.level.3.hint"):
+                    "panel.level.4", "panel.level.5",
+                    "panel.level.1.hint", "panel.level.2.hint", "panel.level.3.hint",
+                    "panel.level.4.hint", "panel.level.5.hint"):
             assert data[key].strip(), (locale, key)
         if base is None:
             base = set(data)
@@ -265,7 +267,9 @@ def test_tool_and_entry_result_contract() -> None:
         sys.path.insert(0, str(ROOT))
     import lines
 
-    assert set(lines.LANGUAGES) == {"ja", "zh", "en", "ko"}
+    assert set(lines.LANGUAGES) == {
+        "ja", "zh", "tw", "en", "ko", "es", "fr", "de", "ru", "th", "vi", "id",
+    }
     assert all(count > 0 for count in lines.counts()["by_language"].values())
 
 

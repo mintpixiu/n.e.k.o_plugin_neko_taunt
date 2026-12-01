@@ -15,16 +15,17 @@ lines = pytest.importorskip("lines")
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_bank_is_large_and_japanese_is_the_majority() -> None:
+def test_bank_is_large_and_japanese_is_the_largest_language() -> None:
     counts = lines.counts()
-    assert counts["total"] >= 120
-    assert counts["by_language"]["ja"] >= 60
-    assert counts["by_language"]["ja"] > sum(
-        counts["by_language"][code] for code in ("zh", "en", "ko")
-    ) * 0.45
-    # Every requested language is genuinely present.
+    assert counts["total"] >= 300
+    assert len(lines.LANGUAGES) == 12
+    assert counts["by_language"]["ja"] >= 80
+    others = [counts["by_language"][code] for code in lines.LANGUAGES if code != "ja"]
+    # Japanese stays the largest single language even with twelve shipped.
+    assert all(counts["by_language"]["ja"] > value for value in others)
+    # Every requested language is genuinely present and usable.
     for code in lines.LANGUAGES:
-        assert counts["by_language"][code] >= 15, code
+        assert counts["by_language"][code] >= 12, code
 
 
 def test_every_line_is_well_formed() -> None:
@@ -34,7 +35,7 @@ def test_every_line_is_well_formed() -> None:
         seen_ids.add(line.id)
         assert line.lang in lines.LANGUAGES, line.id
         assert line.category in lines.CATEGORIES, line.id
-        assert line.intensity in (1, 2, 3), line.id
+        assert 1 <= line.intensity <= 5, line.id
         assert line.text.strip(), line.id
         assert line.meaning.strip(), line.id
         assert line.tone.strip(), line.id
@@ -44,6 +45,14 @@ def test_every_line_is_well_formed() -> None:
             assert line.romaji.strip(), f"{line.id} has no romaji"
         else:
             assert not line.romaji, f"{line.id} should not carry romaji"
+
+
+def test_every_language_covers_every_intensity() -> None:
+    for code in lines.LANGUAGES:
+        levels = {line.intensity for line in lines.LINES if line.lang == code}
+        assert levels == {1, 2, 3, 4, 5}, (code, sorted(levels))
+        categories = {line.category for line in lines.LINES if line.lang == code}
+        assert categories == set(lines.CATEGORIES), (code, sorted(categories))
 
 
 def test_categories_are_all_populated_per_language_or_fallback_exists() -> None:
@@ -71,9 +80,9 @@ def test_sample_lines_handles_bad_input_and_respects_level() -> None:
         assert isinstance(lines.sample_lines(bad), list)
     low = lines.sample_lines(1)
     assert low and low[0].intensity == 1
-    high = lines.sample_lines(3, limit=2)
-    assert high and high[0].intensity == 3
-    assert all(line.intensity <= 3 for line in high)
+    high = lines.sample_lines(5, limit=2)
+    assert high and high[0].intensity == 5
+    assert all(line.intensity <= 5 for line in high)
 
 
 def test_panel_payload_exposes_the_keys_the_tsx_reads() -> None:
@@ -107,9 +116,10 @@ def test_selector_avoids_immediate_repeats() -> None:
 
 def test_selector_mix_is_mostly_japanese() -> None:
     selector = lines.TauntSelector(rng=random.Random(3))
-    picked = [selector.select(language="mix", category="zako", intensity=2).lang for _ in range(1500)]
+    picked = [selector.select(language="mix", category="zako", intensity=2).lang for _ in range(2000)]
     japanese_ratio = picked.count("ja") / len(picked)
-    assert 0.50 < japanese_ratio < 0.70, japanese_ratio
+    # Japanese is still the single biggest slice, but the other languages show up.
+    assert 0.30 < japanese_ratio < 0.45, japanese_ratio
     assert set(picked) == set(lines.LANGUAGES)
 
 
@@ -133,6 +143,38 @@ def test_selector_accepts_any_crashing_input() -> None:
             assert isinstance(line, lines.TauntLine)
 
 
+def test_language_aliases_map_to_the_twelve_codes() -> None:
+    cases = {
+        "jp": "ja", "JP": "ja", "日语": "ja",
+        "zh-cn": "zh", "中文": "zh",
+        "zh-tw": "tw", "zh_hant": "tw", "繁體中文": "tw", "台湾": "tw",
+        "english": "en", "英文": "en",
+        "kr": "ko", "한국어": "ko",
+        "spa": "es", "español": "es", "西班牙语": "es",
+        "fra": "fr", "français": "fr", "法语": "fr",
+        "deu": "de", "deutsch": "de", "德语": "de",
+        "rus": "ru", "русский": "ru", "俄语": "ru",
+        "tha": "th", "ไทย": "th", "泰语": "th",
+        "vie": "vi", "tiếng việt": "vi", "越南语": "vi",
+        "ind": "id", "bahasa indonesia": "id", "印尼语": "id",
+        "mix": "mix", "混合": "mix",
+    }
+    for raw, expected in cases.items():
+        assert lines.normalize_language(raw) == expected, raw
+    assert set(lines.LANGUAGES) == {value for value in cases.values() if value != "mix"}
+
+
+def test_clamp_intensity_covers_five_levels() -> None:
+    assert lines.clamp_intensity(0) == 1
+    assert lines.clamp_intensity(1) == 1
+    assert lines.clamp_intensity(3) == 3
+    assert lines.clamp_intensity(5) == 5
+    assert lines.clamp_intensity(99) == 5
+    assert lines.clamp_intensity("4") == 4
+    assert lines.clamp_intensity(None) == 2
+    assert lines.clamp_intensity("abc") == 2
+
+
 def test_situation_inference_works_in_all_languages() -> None:
     cases = {
         "游戏输了，好难受": "lose",
@@ -147,6 +189,14 @@ def test_situation_inference_works_in_all_languages() -> None:
         "まだ来ないの？": "idle",
         "졌어...": "lose",
         "자코 같아": "zako",
+        "perdí otra vez": "lose",
+        "trop lent, sérieux": "slow",
+        "noch nicht da": "idle",
+        "опять проиграл": "lose",
+        "แพ้อีกแล้ว": "lose",
+        "chậm quá đi": "slow",
+        "belum datang ya": "idle",
+        "mírame un poco": "clingy",
     }
     for text, expected in cases.items():
         assert lines.infer_category(text) == expected, text
@@ -198,7 +248,7 @@ def test_normalize_config_clamps_and_types() -> None:
         "include_translation": 0,
     })
     assert cfg["default_language"] == "ja"
-    assert cfg["default_intensity"] == 3
+    assert cfg["default_intensity"] == 5
     assert cfg["auto_taunt"] is True
     assert cfg["auto_taunt_interval_minutes"] == 1
     assert cfg["auto_taunt_max_per_session"] == 50

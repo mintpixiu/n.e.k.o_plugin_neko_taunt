@@ -45,7 +45,7 @@
 │  │  ├─ ui/panel.tsx + @ui.context("taunt_panel")         │  │
 │  │  ├─ auto_taunt_tick (opt-in timer)                    │  │
 │  │  ├─ host_proactive.py: loopback GET /api/proactive/mode│  │
-│  │  └─ lines.py: 146 lines + TauntSelector               │  │
+│  │  └─ lines.py: 318 lines + TauntSelector               │  │
 │  └───────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -83,13 +83,23 @@ class TauntLine:
 
 | 语言 | 句数 |
 |---|---|
-| 日语 | 70 |
-| 中文 | 31 |
-| 英语 | 24 |
-| 韩语 | 21 |
-| **合计** | **146** |
+| 日语 | 84 |
+| 中文 | 45 |
+| 英语 | 38 |
+| 韩语 | 39 |
+| 繁中 | 14 |
+| 西班牙语 | 14 |
+| 法语 | 14 |
+| 德语 | 14 |
+| 俄语 | 14 |
+| 泰语 | 14 |
+| 越南语 | 14 |
+| 印尼语 | 14 |
+| **合计** | **318** |
 
-日语刻意占约一半，满足「最主要的还是日语」。
+日语仍是**最大单一语言**（约 26%），`mix` 里日语权重也最高（0.35）——
+「最主要的还是日语」靠这两点保证，不再是「占一半」，因为语言从 4 种扩到了 12 种。
+每种语言都覆盖 7 个分类和 1–5 全部档位。
 
 ## 5. 选择算法
 
@@ -97,12 +107,12 @@ class TauntLine:
 
 1. **语言**
    - `auto` → 配置 `default_language`（默认 `ja`）。
-   - `mix` → 按 `ja 0.60 / zh 0.15 / en 0.15 / ko 0.10` 加权抽一个语言。
+   - `mix` → 按 `ja .35 / zh .12 / en .12 / ko .09 / es .07 / fr .06 / de .05 / tw .04 / ru .04 / th .02 / vi .02 / id .02` 加权抽一个语言。
    - 未知值 → 默认语言。
 
 2. **分类**
    - 指定分类直接用。
-   - `auto` → 先按 `situation` 关键词推断（四语言都覆盖）；仍推断不出就按权重抽：
+   - `auto` → 先按 `situation` 关键词推断（12 种语言都覆盖）；仍推断不出就按权重抽：
      `zako .26 / idle .18 / clumsy .14 / slow .12 / lose .12 / clingy .09 / praise .09`。
 
 3. **强度**
@@ -171,14 +181,14 @@ class TauntLine:
 ### 6.5 控制面板：杂鱼等级（Hosted UI）
 
 `[[plugin.ui.panel]]` 声明一个 `ui/panel.tsx` 面板（`context = "taunt_panel"`，
-权限只有 `state:read` + `action:call`）。它只解决一件事：**用 1/2/3 三个档位控制强度**。
+权限只有 `state:read` + `action:call`）。它只解决一件事：**用 1–5 五个档位控制强度**。
 
 - `@ui.context(id="taunt_panel")` 提供 `props.state`：
   `intensity` / `min_intensity` / `max_intensity` / `intensity_name` / `language` /
   `sample`（首句）/ `samples`（同档候选）/ `library_total` / `by_language` / `auto_taunt`。
   预览语言跟着 `default_language` 走（`auto` / `mix` 按日语预览）。
 - `@ui.action(id="taunt_set_intensity")` 挂在同名 `@plugin_entry` 上，
-  入口把 `default_intensity` 收敛到 1–3、写内存、尝试 `config.update`，
+  入口把 `default_intensity` 收敛到 1–5、写内存、尝试 `config.update`，
   返回 `intensity / previous_intensity / persisted / sample`；持久化失败仍然生效，
   只是 `persisted=false`（与 `taunt_mode` 同一套约定）。
 - 预览用 `lines.sample_lines()` 而不是 `TauntSelector.select()`：

@@ -7,13 +7,14 @@
 # exactly like this template.
 
 [taunt]
-# auto | ja | zh | en | ko | mix
+# auto | ja | zh | tw | en | ko | es | fr | de | ru | th | vi | id | mix
 # auto resolves to `default_language` below.  `ja` is the intended default:
-# the bank is mostly Japanese mesugaki lines, with Chinese/English/Korean
-# variants for the same moods.
+# the bank is mostly Japanese mesugaki lines, with the other eleven languages
+# covering the same moods.  `mix` is Japanese-weighted random.
 default_language = "ja"
 
-# 1 = light teasing, 2 = standard mesugaki, 3 = cheekier (still playful).
+# 1 = light teasing, 2 = standard mesugaki, 3 = cheekier,
+# 4 = snarkier, 5 = maximum tease (all still playful).
 default_intensity = 2
 
 # Timed taunts are opt-in.  Enabling this makes the plugin push a taunt every

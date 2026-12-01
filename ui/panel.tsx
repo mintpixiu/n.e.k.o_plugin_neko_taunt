@@ -50,12 +50,16 @@ const LEVEL_FALLBACK: Record<number, string> = {
   1: "轻飘飘",
   2: "标准雌小鬼",
   3: "更欠揍",
+  4: "更毒舌",
+  5: "极限玩闹",
 }
 
 const LEVEL_HINT_FALLBACK: Record<number, string> = {
   1: "只撒撒娇、拖个长音，杀伤力最低。",
   2: "标准雌小鬼：杂鱼♡ 的味道刚刚好。",
   3: "更欠揍一些，但仍然只是玩闹。",
+  4: "嘴更欠，但不会真的伤人。",
+  5: "最欠揍的玩闹档，依旧不越界。",
 }
 
 export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
@@ -75,7 +79,7 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
   const sample = samples.length > 0 ? samples[index] : state.sample || null
   const percent = Math.round((current / maxLevel) * 100)
 
-  const levelOptions = [1, 2, 3].map((level) => ({
+  const levelOptions = Array.from({ length: maxLevel }, (_, index) => index + 1).map((level) => ({
     value: level,
     label: t("panel.level." + level, { defaultValue: LEVEL_FALLBACK[level] }),
   }))

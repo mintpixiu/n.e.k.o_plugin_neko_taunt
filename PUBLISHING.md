@@ -117,6 +117,7 @@ taunt_mode(false, 0)                         恢复默认，自动关闭
 | `1.0.1` | 新增主动搭话跟随/`taunt_proactive` | GitHub Release；Market 以非标准 workflow 证据拒绝 |
 | `1.0.2` | 标准 workflow + attestation，运行时代码同 1.0.1 | **Market stable，当前最新** |
 | `1.1.0` | 新增「杂鱼等级」控制面板（`[[plugin.ui.panel]]` + `ui/panel.tsx` + `taunt_set_intensity`），台词库与自动嘲讽逻辑不变 | 未发布（仅本地提交，待审） |
+| `1.2.0` | 台词库扩到 **318 句 / 12 种语言**（新增繁中、西、法、德、俄、泰、越、印尼），强度扩到 **1–5 档**，面板与配置同步 | 未发布（本地/远端 main，待审） |
 
 版本号纪律：已发布过的版本号不复用；改代码必须升版本。
 

@@ -2,16 +2,23 @@
 id = "neko_taunt"
 name = "猫娘嘲讽·杂鱼"
 type = "plugin"
-description = "让猫娘用中文、日语、英语、韩语嘲讽主人，以日语雌小鬼台词为主（杂鱼♡、ざぁこ♡、zako♡、자코♡）。支持按情境选分类、按强度选语气、预览和语录库；定时自动嘲讽默认关闭，开启后也受间隔、次数上限和免打扰时段限制。"
-short_description = "Multilingual catgirl taunts — mostly Japanese zako lines, with a no-repeat selector and opt-in auto mode."
+description = "让猫娘用 12 种语言嘲讽主人：中文、日语、英语、韩语、繁中、西班牙语、法语、德语、俄语、泰语、越南语、印尼语，以日语雌小鬼台词为主（杂鱼♡、ざぁこ♡、zako♡、자코♡）。五个强度档位、七种情境分类、可预览和查语录库；定时自动嘲讽默认关闭，开启后也受间隔、次数上限和免打扰时段限制。"
+short_description = "Multilingual catgirl taunts in 12 languages — mostly Japanese zako lines, five intensity levels, a no-repeat selector and opt-in auto mode."
 keywords = [
     "嘲讽", "骂我", "骂一句", "损我", "杂鱼", "雌小鬼", "メスガキ", "台词", "语录",
     "日语", "日本語", "中文", "英语", "英文", "韩语", "韩文",
+    "繁中", "繁体中文", "繁體中文", "台湾", "中文繁体",
+    "西班牙语", "西语", "espanol", "español",
+    "法语", "法文", "德语", "德文", "俄语", "俄文",
+    "泰语", "越南语", "印尼语", "印度尼西亚语",
     "猫娘", "还没到", "等待", "撒娇", "傲娇", "ツンデレ",
     "zako", "mesugaki", "taunt", "tease", "insult", "자코", "메스가키", "한국어",
+    "spanish", "french", "german", "russian", "thai", "vietnamese", "indonesian",
+    "es", "fr", "de", "ru", "th", "vi", "id", "tw",
+    "强度", "等级", "杂鱼等级", "力度",
     "neko_taunt", "taunt_now",
 ]
-version = "1.1.0"
+version = "1.2.0"
 entry = "plugin.plugins.neko_taunt:NekoTauntPlugin"
 
 [plugin.author]

@@ -23,20 +23,38 @@ from typing import Any, Iterable, Mapping, Sequence
 # Vocabulary
 # ---------------------------------------------------------------------------
 
-LANGUAGES: tuple[str, ...] = ("ja", "zh", "en", "ko")
+LANGUAGES: tuple[str, ...] = (
+    "ja", "zh", "tw", "en", "ko", "es", "fr", "de", "ru", "th", "vi", "id",
+)
 
 LANGUAGE_NAMES: dict[str, str] = {
     "ja": "日语",
     "zh": "中文",
+    "tw": "繁中",
     "en": "英语",
     "ko": "韩语",
+    "es": "西班牙语",
+    "fr": "法语",
+    "de": "德语",
+    "ru": "俄语",
+    "th": "泰语",
+    "vi": "越南语",
+    "id": "印尼语",
 }
 
 LANGUAGE_NATIVE_NAMES: dict[str, str] = {
     "ja": "日本語",
     "zh": "中文",
+    "tw": "繁體中文",
     "en": "English",
     "ko": "한국어",
+    "es": "Español",
+    "fr": "Français",
+    "de": "Deutsch",
+    "ru": "Русский",
+    "th": "ไทย",
+    "vi": "Tiếng Việt",
+    "id": "Bahasa Indonesia",
 }
 
 CATEGORIES: tuple[str, ...] = (
@@ -63,6 +81,8 @@ INTENSITY_LABELS: dict[int, str] = {
     1: "轻飘飘的撒娇式",
     2: "标准雌小鬼",
     3: "更欠揍（仍然只是玩闹）",
+    4: "更毒舌（嘴欠，但不伤人）",
+    5: "极限玩闹（最欠揍，仍不越界）",
 }
 
 TAUNT_RULES = (
@@ -545,6 +565,238 @@ LINES: tuple[TauntLine, ...] = (
 
     _l("ko-praise-01", "ko", "praise", 1, "흥, 나쁘지 않네♡ ...자코치고는♡", "", "哼，还不错♡ ……对杂鱼来说♡", "傲娇"),
     _l("ko-praise-02", "ko", "praise", 1, "잘했어♡ 근데 자코인 건 안 변해♡", "", "做得不错♡ 但杂鱼这点不会变♡", "先夸后损"),
+
+    # ------------------------------------------------------------------
+    # Intensity 4-5: same categories, sharper tone (still playful)
+    # ------------------------------------------------------------------
+
+    # Japanese (4-5)
+    _l("ja-zako-15", "ja", "zako", 4, "おにーさんの戦績、ざぁこ図鑑に載せてあげる♡",
+       "onii-san no senseki, zaa-ko zukan ni nosete ageru♡", "哥哥的战绩，帮你登进杂鱼图鉴♡", "一本正经地损"),
+    _l("ja-zako-16", "ja", "zako", 5, "あたしに一勝もできないなんて、伝説のざぁこだね♡",
+       "atashi ni isshou mo dekinai nante, densetsu no zaa-ko da ne♡", "连我一局都赢不了，真是传说中的杂鱼呢♡", "夸张地鼓掌"),
+    _l("ja-clumsy-12", "ja", "clumsy", 4, "また壊したの？ おにーさん、破壊神かな？♡",
+       "mata kowashita no? onii-san, hakushin kana?♡", "又弄坏了？哥哥是破坏神吗？♡", "假装震惊"),
+    _l("ja-clumsy-13", "ja", "clumsy", 5, "触るもの全部壊してない？ そろそろ手袋しよっか、ざぁこ♡",
+       "sawaru mono zenbu kowashitenai? sorosoro tebukuro shiyokka, zaa-ko♡", "碰什么坏什么吧？差不多该戴手套了，杂鱼♡", "坏心眼地建议"),
+    _l("ja-slow-10", "ja", "slow", 4, "待ってる間にあたし、一個ゲームクリアできたよ？ ざぁこ♡",
+       "matteru aida ni atashi, ikko geemu kuria dekita yo? zaa-ko♡", "等你的时候我都通关一个游戏了哦？杂鱼♡", "得意"),
+    _l("ja-slow-11", "ja", "slow", 5, "おにーさんの反応速度、化石並みだね♡ ざぁこ♡",
+       "onii-san no hannou sokudo, kaseki nami da ne♡ zaa-ko♡", "哥哥的反应速度跟化石差不多呢♡ 杂鱼♡", "感叹"),
+    _l("ja-lose-10", "ja", "lose", 4, "負け続けてるけど、それ才能だよ？ ざぁこ♡",
+       "make tsuzuketeru kedo, sore sainou da yo? zaa-ko♡", "一直在输，那也算才能哦？杂鱼♡", "半夸半损"),
+    _l("ja-lose-11", "ja", "lose", 5, "連敗記録更新おめでとう♡ ざぁこ界のレジェンド♡",
+       "renpai kiroku koushin omedetou♡ zaa-ko kai no rejendo♡", "恭喜连败纪录刷新♡ 杂鱼界的传说♡", "鼓掌庆贺"),
+    _l("ja-idle-11", "ja", "idle", 4, "まだ来ないの？ もう先に寝ちゃうよ？ ざぁこ♡",
+       "mada konai no? mou saki ni nechau yo? zaa-ko♡", "还不来？我先睡咯？杂鱼♡", "威胁要睡"),
+    _l("ja-idle-12", "ja", "idle", 5, "待たせすぎ。おにーさん、伝説の遅刻魔？♡ ざぁこ♡",
+       "matasesugi. onii-san, densetsu no chikokuma?♡ zaa-ko♡", "等太久了。哥哥是传说中的迟到魔？♡ 杂鱼♡", "叉腰"),
+    _l("ja-clingy-09", "ja", "clingy", 4, "ねえ、まだあたしのこと見てくれるよね？♡ ざぁこ♡",
+       "nee, mada atashi no koto mite kureru yo ne?♡ zaa-ko♡", "呐，你还会看我的吧？♡ 杂鱼♡", "不安地撒娇"),
+    _l("ja-clingy-10", "ja", "clingy", 5, "無視するなら、ずーっとざぁこって言い続けるからね♡",
+       "mushi suru nara, zuu-ttto zaa-ko tte iitsuzukeru kara ne♡", "敢无视我，我就一直叫你杂鱼哦♡", "不依不饶"),
+    _l("ja-praise-10", "ja", "praise", 4, "やったじゃん♡ …でもあたしの方がすごいけど♡ ざぁこ♡",
+       "yatta jan♡ ...demo atashi no hou ga sugoi kedo♡ zaa-ko♡", "做到了嘛♡ ……不过我更强就是了♡ 杂鱼♡", "嘴硬夸奖"),
+    _l("ja-praise-11", "ja", "praise", 5, "よくできました♡ 伝説のざぁこから、普通のざぁこに昇格♡",
+       "yoku dekimashita♡ densetsu no zaa-ko kara, futsuu no zaa-ko ni shoukaku♡", "做得很好♡ 从传说杂鱼升格为普通杂鱼♡", "颁奖"),
+
+    # Chinese (4-5)
+    _l("zh-zako-08", "zh", "zako", 4, "就这点水平也敢叫板？杂鱼♡", "", "就这点水平也敢叫板？杂鱼♡", "轻蔑"),
+    _l("zh-zako-09", "zh", "zako", 5, "连我一根手指都赢不了，你是杂鱼界的传说吧♡", "", "连我一根手指都赢不了，你是杂鱼界的传说吧♡", "鼓掌"),
+    _l("zh-clumsy-06", "zh", "clumsy", 4, "又弄坏了？你是破坏神吗杂鱼♡", "", "又弄坏了？你是破坏神吗杂鱼♡", "假装震惊"),
+    _l("zh-clumsy-07", "zh", "clumsy", 5, "碰什么坏什么，建议你以后戴手套，杂鱼♡", "", "碰什么坏什么，建议你以后戴手套，杂鱼♡", "坏心眼地建议"),
+    _l("zh-slow-05", "zh", "slow", 4, "等你的时候我都通关一个游戏了，杂鱼♡", "", "等你的时候我都通关一个游戏了，杂鱼♡", "得意"),
+    _l("zh-slow-06", "zh", "slow", 5, "你的反应速度跟化石差不多呢，杂鱼♡", "", "你的反应速度跟化石差不多呢，杂鱼♡", "感叹"),
+    _l("zh-lose-05", "zh", "lose", 4, "一直输也算一种才能哦，杂鱼♡", "", "一直输也算一种才能哦，杂鱼♡", "半夸半损"),
+    _l("zh-lose-06", "zh", "lose", 5, "恭喜连败纪录刷新，杂鱼界的传说♡", "", "恭喜连败纪录刷新，杂鱼界的传说♡", "鼓掌庆贺"),
+    _l("zh-idle-05", "zh", "idle", 4, "还不来？我先睡咯，杂鱼♡", "", "还不来？我先睡咯，杂鱼♡", "威胁要睡"),
+    _l("zh-idle-06", "zh", "idle", 5, "等太久了，你是传说中的迟到魔吗杂鱼♡", "", "等太久了，你是传说中的迟到魔吗杂鱼♡", "叉腰"),
+    _l("zh-clingy-04", "zh", "clingy", 4, "呐，你还会看我的吧？杂鱼♡", "", "呐，你还会看我的吧？杂鱼♡", "不安地撒娇"),
+    _l("zh-clingy-05", "zh", "clingy", 5, "敢无视我，我就一直叫你杂鱼哦♡", "", "敢无视我，我就一直叫你杂鱼哦♡", "不依不饶"),
+    _l("zh-praise-05", "zh", "praise", 4, "做到了嘛♡ 不过我更强就是了，杂鱼♡", "", "做到了嘛♡ 不过我更强就是了，杂鱼♡", "嘴硬夸奖"),
+    _l("zh-praise-06", "zh", "praise", 5, "做得很好♡ 从传说杂鱼升格为普通杂鱼♡", "", "做得很好♡ 从传说杂鱼升格为普通杂鱼♡", "颁奖"),
+
+    # English (4-5)
+    _l("en-zako-07", "en", "zako", 4, "Full team and you still lost to me? Zako♡", "", "满编队伍还输给我？杂鱼♡", "轻蔑"),
+    _l("en-zako-08", "en", "zako", 5, "Not a single win. A legendary zako♡", "", "一局都没赢，传说级杂鱼♡", "鼓掌"),
+    _l("en-clumsy-05", "en", "clumsy", 4, "Broke it again? Are you the god of destruction, zako♡", "", "又弄坏了？你是破坏神吗杂鱼♡", "假装震惊"),
+    _l("en-clumsy-06", "en", "clumsy", 5, "Everything you touch dies. Wear gloves, zako♡", "", "碰什么坏什么，戴手套吧杂鱼♡", "坏心眼地建议"),
+    _l("en-slow-05", "en", "slow", 4, "I cleared a whole game while waiting for you, zako♡", "", "等你的时候我通关了一个游戏，杂鱼♡", "得意"),
+    _l("en-slow-06", "en", "slow", 5, "Your reaction speed is basically fossil, zako♡", "", "你的反应速度基本是化石级，杂鱼♡", "感叹"),
+    _l("en-lose-04", "en", "lose", 4, "Losing every single time is a talent too, zako♡", "", "每次都输也算一种才能，杂鱼♡", "半夸半损"),
+    _l("en-lose-05", "en", "lose", 5, "Congrats on the new lose streak, legend of zako♡", "", "恭喜刷新连败纪录，杂鱼界的传说♡", "鼓掌庆贺"),
+    _l("en-idle-04", "en", "idle", 4, "Still not here? I'm going to sleep, zako♡", "", "还不来？我先睡了，杂鱼♡", "威胁要睡"),
+    _l("en-idle-05", "en", "idle", 5, "You're the legendary latecomer, zako♡", "", "你是传说中的迟到魔，杂鱼♡", "叉腰"),
+    _l("en-clingy-03", "en", "clingy", 4, "Hey, you'll still look at me, right? Zako♡", "", "呐，你还会看我的吧？杂鱼♡", "不安地撒娇"),
+    _l("en-clingy-04", "en", "clingy", 5, "Ignore me and I'll call you zako all day♡", "", "敢无视我，我就叫你一整天杂鱼♡", "不依不饶"),
+    _l("en-praise-03", "en", "praise", 4, "You did it♡ ...I'm still better though, zako♡", "", "做到了♡ ……不过我更强，杂鱼♡", "嘴硬夸奖"),
+    _l("en-praise-04", "en", "praise", 5, "Well done♡ Promoted from legendary zako to ordinary zako♡", "", "做得好♡ 从传说杂鱼升格为普通杂鱼♡", "颁奖"),
+
+    # Korean (4-5)
+    _l("ko-zako-06", "ko", "zako", 4, "풀파티로도 나한테 졌어? 자코♡", "", "满编队伍还输给我？杂鱼♡", "轻蔑"),
+    _l("ko-zako-07", "ko", "zako", 5, "한 판도 못 이겼네, 전설의 자코♡", "", "一局都没赢，传说级杂鱼♡", "鼓掌"),
+    _l("ko-clumsy-04", "ko", "clumsy", 4, "또 부쉈어? 파괴신이야, 자코♡", "", "又弄坏了？你是破坏神吗杂鱼♡", "假装震惊"),
+    _l("ko-clumsy-05", "ko", "clumsy", 5, "만지는 건 다 망가뜨리네, 장갑 좀 껴, 자코♡", "", "碰什么坏什么，戴个手套吧杂鱼♡", "坏心眼地建议"),
+    _l("ko-slow-04", "ko", "slow", 4, "기다리는 동안 나는 게임 하나 클리어했는데, 자코♡", "", "等你的时候我通关了一个游戏，杂鱼♡", "得意"),
+    _l("ko-slow-05", "ko", "slow", 5, "반응 속도가 화석급이네, 자코♡", "", "反应速度是化石级的，杂鱼♡", "感叹"),
+    _l("ko-lose-04", "ko", "lose", 4, "계속 지는 것도 재능이야, 자코♡", "", "一直输也算一种才能，杂鱼♡", "半夸半损"),
+    _l("ko-lose-05", "ko", "lose", 5, "연패 기록 갱신 축하해, 자코계의 전설♡", "", "恭喜刷新连败纪录，杂鱼界的传说♡", "鼓掌庆贺"),
+    _l("ko-idle-04", "ko", "idle", 4, "아직 안 와? 나 먼저 잘 거야, 자코♡", "", "还不来？我先睡了，杂鱼♡", "威胁要睡"),
+    _l("ko-idle-05", "ko", "idle", 5, "전설의 지각왕이네, 자코♡", "", "真是传说中的迟到王，杂鱼♡", "叉腰"),
+    _l("ko-clingy-03", "ko", "clingy", 4, "있잖아, 그래도 나 봐줄 거지? 자코♡", "", "呐，你还会看我的吧？杂鱼♡", "不安地撒娇"),
+    _l("ko-clingy-04", "ko", "clingy", 5, "무시하면 하루 종일 자코라고 부를 거야♡", "", "敢无视我，我就叫你一整天杂鱼♡", "不依不饶"),
+    _l("ko-praise-03", "ko", "praise", 4, "해냈네♡ 그래도 나보다는 약하지, 자코♡", "", "做到了♡ 不过还是比我弱，杂鱼♡", "嘴硬夸奖"),
+    _l("ko-praise-04", "ko", "praise", 5, "잘했어♡ 전설의 자코에서 평범한 자코로 승격♡", "", "做得好♡ 从传说杂鱼升格为普通杂鱼♡", "颁奖"),
+
+    # Korean (level 3 was missing)
+    _l("ko-zako-08", "ko", "zako", 3, "이 정도면 나름 선방했네, 자코♡", "", "就这程度也算不错了，杂鱼♡", "半夸半损"),
+    _l("ko-clumsy-06", "ko", "clumsy", 3, "손이 왜 이렇게 미끄러워, 자코♡", "", "手怎么这么滑，杂鱼♡", "吐槽"),
+    _l("ko-idle-06", "ko", "idle", 3, "기다리다 지쳐서 내가 먼저 갈 뻔했잖아, 자코♡", "", "等到我差点先走，杂鱼♡", "抱怨"),
+    _l("ko-lose-06", "ko", "lose", 3, "또 졌네, 이건 뭐 재능인가 싶어, 자코♡", "", "又输了，这都算才能了吧，杂鱼♡", "半夸半损"),
+
+    # ------------------------------------------------------------------
+    # Traditional Chinese (繁體中文)
+    # ------------------------------------------------------------------
+    _l("tw-zako-01", "tw", "zako", 3, "雜魚♡ 雜魚♡ 這樣就沒了？", "", "杂鱼♡ 杂鱼♡ 这样就没了？", "挑釁"),
+    _l("tw-zako-02", "tw", "zako", 5, "連我阿嬤都比你強，雜魚♡ 要不要再練一下？", "", "连我奶奶都比你强，杂鱼♡ 要不要再练一下？", "誇張"),
+    _l("tw-clumsy-01", "tw", "clumsy", 2, "又手滑了？雜魚的手真的不太行欸♡", "", "又手滑了？杂鱼的手真的不太行耶♡", "搖頭"),
+    _l("tw-clumsy-02", "tw", "clumsy", 4, "這個也能弄壞？你是專業破壞王嗎，雜魚♡", "", "这个也能弄坏？你是专业破坏王吗，杂鱼♡", "假裝佩服"),
+    _l("tw-slow-01", "tw", "slow", 1, "慢慢來沒關係～反正你就是慢♡", "", "慢慢来没关系～反正你就是慢♡", "溫柔補刀"),
+    _l("tw-slow-02", "tw", "slow", 3, "快一點啦，等到花都謝了，雜魚♡", "", "快一点啦，等到花都谢了，杂鱼♡", "催促"),
+    _l("tw-lose-01", "tw", "lose", 2, "輸了？唉，雜魚的日常♡", "", "输了？唉，杂鱼的日常♡", "嘆氣"),
+    _l("tw-lose-02", "tw", "lose", 4, "輸成這樣還好意思說盡力了？雜魚♡", "", "输成这样还好意思说尽力了？杂鱼♡", "補刀"),
+    _l("tw-idle-01", "tw", "idle", 1, "還沒到？那我先自己玩一下♡", "", "还没到？那我先自己玩一下♡", "裝不在意"),
+    _l("tw-idle-02", "tw", "idle", 3, "等你好久喔，雜魚是不是又迷路了♡", "", "等你好久喔，杂鱼是不是又迷路了♡", "叉腰"),
+    _l("tw-clingy-01", "tw", "clingy", 2, "理我一下嘛～雜魚♡", "", "理我一下嘛～杂鱼♡", "黏人"),
+    _l("tw-clingy-02", "tw", "clingy", 5, "不理我？那我就罵到你理我為止，雜魚♡", "", "不理我？那我就骂到你理我为止，杂鱼♡", "不依不饒"),
+    _l("tw-praise-01", "tw", "praise", 2, "哼，還不錯嘛♡ 不過還是雜魚♡", "", "哼，还不错嘛♡ 不过还是杂鱼♡", "傲嬌"),
+    _l("tw-praise-02", "tw", "praise", 4, "做得好♡ 難得雜魚有像人的一天♡", "", "做得好♡ 难得杂鱼有像人的一天♡", "嘴硬誇獎"),
+
+    # ------------------------------------------------------------------
+    # Spanish (Español)
+    # ------------------------------------------------------------------
+    _l("es-zako-01", "es", "zako", 3, "¿Eso es todo? Zako♡", "", "就这？杂鱼♡", "挑釁"),
+    _l("es-zako-02", "es", "zako", 5, "Ni mi gato te tiene miedo, zako♡", "", "连我的猫都不怕你，杂鱼♡", "誇張"),
+    _l("es-clumsy-01", "es", "clumsy", 2, "Otra vez se te cayó, torpe♡", "", "又掉了，手笨♡", "搖頭"),
+    _l("es-clumsy-02", "es", "clumsy", 4, "¿Rompiste eso también? Eres un desastre, zako♡", "", "那个也弄坏了？你真是灾难，杂鱼♡", "假裝佩服"),
+    _l("es-slow-01", "es", "slow", 1, "Tranquilo, lento pero... bueno, lento♡", "", "慢慢来，稳但……好吧，就是慢♡", "溫柔補刀"),
+    _l("es-slow-02", "es", "slow", 3, "¿Vas a terminar hoy? Qué lento, zako♡", "", "你今天能做完吗？好慢，杂鱼♡", "催促"),
+    _l("es-lose-01", "es", "lose", 2, "Perdiste otra vez, zako♡", "", "又输了，杂鱼♡", "嘆氣"),
+    _l("es-lose-02", "es", "lose", 4, "¿Perder así y decir que lo intentaste? Zako♡", "", "输成这样还说尽力了？杂鱼♡", "補刀"),
+    _l("es-idle-01", "es", "idle", 1, "¿Todavía no llegas? Te espero♡", "", "还没到？我等你♡", "裝不在意"),
+    _l("es-idle-02", "es", "idle", 3, "Llevo horas esperando, ¿te perdiste, zako♡?", "", "等了好几个小时，你迷路了吗杂鱼♡", "叉腰"),
+    _l("es-clingy-01", "es", "clingy", 2, "Hazme caso un poquito, zako♡", "", "理我一下嘛，杂鱼♡", "黏人"),
+    _l("es-clingy-02", "es", "clingy", 5, "Si me ignoras, te molesto hasta que me mires, zako♡", "", "敢无视我，我就闹到你看见我为止，杂鱼♡", "不依不饒"),
+    _l("es-praise-01", "es", "praise", 2, "Hmm, no estuvo mal♡ ...para ser zako♡", "", "嗯，还不错♡ ……对杂鱼来说♡", "傲嬌"),
+    _l("es-praise-02", "es", "praise", 4, "Bien hecho♡ Algún día tendrás talento, zako♡", "", "做得好♡ 总有一天你会有天赋的，杂鱼♡", "嘴硬誇獎"),
+
+    # ------------------------------------------------------------------
+    # French (Français)
+    # ------------------------------------------------------------------
+    _l("fr-zako-01", "fr", "zako", 3, "C'est tout ? Zako♡", "", "就这？杂鱼♡", "挑釁"),
+    _l("fr-zako-02", "fr", "zako", 5, "Même mon chat est plus doué, zako♡", "", "连我的猫都更厉害，杂鱼♡", "誇張"),
+    _l("fr-clumsy-01", "fr", "clumsy", 2, "Encore maladroit ? Zako♡", "", "又笨手笨脚了？杂鱼♡", "搖頭"),
+    _l("fr-clumsy-02", "fr", "clumsy", 4, "Tu as encore cassé quelque chose ? Quel désastre, zako♡", "", "又弄坏东西了？真是灾难，杂鱼♡", "假裝佩服"),
+    _l("fr-slow-01", "fr", "slow", 1, "Doucement, hein... tu es lent, c'est tout♡", "", "慢慢来嘛……你就是慢而已♡", "溫柔補刀"),
+    _l("fr-slow-02", "fr", "slow", 3, "Tu comptes finir aujourd'hui ? Zako♡", "", "你打算今天做完吗？杂鱼♡", "催促"),
+    _l("fr-lose-01", "fr", "lose", 2, "Tu as encore perdu, zako♡", "", "你又输了，杂鱼♡", "嘆氣"),
+    _l("fr-lose-02", "fr", "lose", 4, "Perdre comme ça et dire que tu as essayé ? Zako♡", "", "输成这样还说努力过了？杂鱼♡", "補刀"),
+    _l("fr-idle-01", "fr", "idle", 1, "Pas encore là ? Je t'attends♡", "", "还没到？我等你♡", "裝不在意"),
+    _l("fr-idle-02", "fr", "idle", 3, "Ça fait une éternité... tu t'es perdu, zako♡ ?", "", "等了一辈子……你迷路了吗杂鱼♡", "叉腰"),
+    _l("fr-clingy-01", "fr", "clingy", 2, "Occupe-toi un peu de moi, zako♡", "", "理我一下嘛，杂鱼♡", "黏人"),
+    _l("fr-clingy-02", "fr", "clingy", 5, "Si tu m'ignores, je te harcèle jusqu'à ce que tu regardes, zako♡", "", "敢无视我，我就缠到你看着我为止，杂鱼♡", "不依不饒"),
+    _l("fr-praise-01", "fr", "praise", 2, "Hmm, pas mal♡ ...pour un zako♡", "", "嗯，还不错♡ ……对杂鱼来说♡", "傲嬌"),
+    _l("fr-praise-02", "fr", "praise", 4, "Bien joué♡ Un jour tu auras du talent, zako♡", "", "干得好♡ 总有一天你会有天赋的，杂鱼♡", "嘴硬誇獎"),
+
+    # ------------------------------------------------------------------
+    # German (Deutsch)
+    # ------------------------------------------------------------------
+    _l("de-zako-01", "de", "zako", 3, "Das war's schon? Zako♡", "", "就这？杂鱼♡", "挑釁"),
+    _l("de-zako-02", "de", "zako", 5, "Selbst meine Katze ist stärker, zako♡", "", "连我的猫都比你强，杂鱼♡", "誇張"),
+    _l("de-clumsy-01", "de", "clumsy", 2, "Schon wieder daneben? Tollpatsch♡", "", "又弄砸了？笨蛋♡", "搖頭"),
+    _l("de-clumsy-02", "de", "clumsy", 4, "Du hast es wieder geschafft, etwas kaputtzumachen? Zako♡", "", "你又成功弄坏东西了？杂鱼♡", "假裝佩服"),
+    _l("de-slow-01", "de", "slow", 1, "Ganz ruhig, langsam... du bist eben langsam♡", "", "慢慢来……你就是慢而已♡", "溫柔補刀"),
+    _l("de-slow-02", "de", "slow", 3, "Wirst du heute noch fertig? Zako♡", "", "你今天能做完吗？杂鱼♡", "催促"),
+    _l("de-lose-01", "de", "lose", 2, "Schon wieder verloren, zako♡", "", "又输了，杂鱼♡", "嘆氣"),
+    _l("de-lose-02", "de", "lose", 4, "So verlieren und dann sagen, du hast es versucht? Zako♡", "", "输成这样还说努力过了？杂鱼♡", "補刀"),
+    _l("de-idle-01", "de", "idle", 1, "Noch nicht da? Ich warte♡", "", "还没到？我等你♡", "裝不在意"),
+    _l("de-idle-02", "de", "idle", 3, "Ich warte ewig... hast du dich verlaufen, zako♡?", "", "等了半天……你迷路了吗杂鱼♡", "叉腰"),
+    _l("de-clingy-01", "de", "clingy", 2, "Kümmer dich mal um mich, zako♡", "", "理我一下嘛，杂鱼♡", "黏人"),
+    _l("de-clingy-02", "de", "clingy", 5, "Wenn du mich ignorierst, nerve ich dich, bis du guckst, zako♡", "", "敢无视我，我就烦到你看着为止，杂鱼♡", "不依不饒"),
+    _l("de-praise-01", "de", "praise", 2, "Hm, gar nicht schlecht♡ ...für einen Zako♡", "", "嗯，还不错♡ ……对杂鱼来说♡", "傲嬌"),
+    _l("de-praise-02", "de", "praise", 4, "Gut gemacht♡ Vielleicht wirst du ja noch was, zako♡", "", "做得好♡ 也许你还有救，杂鱼♡", "嘴硬誇獎"),
+
+    # ------------------------------------------------------------------
+    # Russian (Русский)
+    # ------------------------------------------------------------------
+    _l("ru-zako-01", "ru", "zako", 3, "И это всё? Зако♡", "", "就这？杂鱼♡", "挑釁"),
+    _l("ru-zako-02", "ru", "zako", 5, "Даже моя кошка сильнее, зако♡", "", "连我的猫都比你强，杂鱼♡", "誇張"),
+    _l("ru-clumsy-01", "ru", "clumsy", 2, "Опять мимо? Неуклюжий♡", "", "又没中？手笨♡", "搖頭"),
+    _l("ru-clumsy-02", "ru", "clumsy", 4, "Ты опять всё сломал? Зако♡", "", "你又把东西弄坏了？杂鱼♡", "假裝佩服"),
+    _l("ru-slow-01", "ru", "slow", 1, "Тихо-тихо, ты просто медленный♡", "", "慢慢来，你只是慢而已♡", "溫柔補刀"),
+    _l("ru-slow-02", "ru", "slow", 3, "Ты сегодня закончишь? Зако♡", "", "你今天能做完吗？杂鱼♡", "催促"),
+    _l("ru-lose-01", "ru", "lose", 2, "Опять проиграл, зако♡", "", "又输了，杂鱼♡", "嘆氣"),
+    _l("ru-lose-02", "ru", "lose", 4, "Так проиграть и сказать, что старался? Зако♡", "", "输成这样还说努力过了？杂鱼♡", "補刀"),
+    _l("ru-idle-01", "ru", "idle", 1, "Ещё не пришёл? Я подожду♡", "", "还没来？我等等♡", "裝不在意"),
+    _l("ru-idle-02", "ru", "idle", 3, "Жду целую вечность... ты заблудился, зако♡?", "", "等了半天……你迷路了吗杂鱼♡", "叉腰"),
+    _l("ru-clingy-01", "ru", "clingy", 2, "Удели мне немного внимания, зако♡", "", "多关注我一点，杂鱼♡", "黏人"),
+    _l("ru-clingy-02", "ru", "clingy", 5, "Будешь игнорировать — буду дразнить, пока не посмотришь, зако♡", "", "敢无视我，我就闹到你看着为止，杂鱼♡", "不依不饒"),
+    _l("ru-praise-01", "ru", "praise", 2, "Хм, неплохо♡ ...для зако♡", "", "嗯，不错♡ ……对杂鱼来说♡", "傲嬌"),
+    _l("ru-praise-02", "ru", "praise", 4, "Молодец♡ Может, из тебя ещё что-то выйдет, зако♡", "", "干得好♡ 也许你还有点前途，杂鱼♡", "嘴硬誇獎"),
+
+    # ------------------------------------------------------------------
+    # Thai (ไทย)
+    # ------------------------------------------------------------------
+    _l("th-zako-01", "th", "zako", 3, "แค่นี้เองเหรอ? ซาโกะ♡", "", "就这？杂鱼♡", "挑釁"),
+    _l("th-zako-02", "th", "zako", 5, "แม้แต่แมวของฉันยังเก่งกว่าเลย ซาโกะ♡", "", "连我的猫都更厉害，杂鱼♡", "誇張"),
+    _l("th-clumsy-01", "th", "clumsy", 2, "พลาดอีกแล้วเหรอ? ซุ่มซ่ามจัง♡", "", "又失误了？真笨手笨脚♡", "搖頭"),
+    _l("th-clumsy-02", "th", "clumsy", 4, "ทำพังอีกแล้วเหรอ? ซาโกะ♡", "", "又弄坏了？杂鱼♡", "假裝佩服"),
+    _l("th-slow-01", "th", "slow", 1, "ค่อย ๆ ก็ได้ แต่ช้าจริง ๆ นะ♡", "", "慢慢来也行，但你是真的慢♡", "溫柔補刀"),
+    _l("th-slow-02", "th", "slow", 3, "จะเสร็จวันนี้ไหมเนี่ย ซาโกะ♡", "", "今天能做完吗，杂鱼♡", "催促"),
+    _l("th-lose-01", "th", "lose", 2, "แพ้อีกแล้ว ซาโกะ♡", "", "又输了，杂鱼♡", "嘆氣"),
+    _l("th-lose-02", "th", "lose", 4, "แพ้แบบนี้แล้วบอกว่าพยายามแล้วเหรอ? ซาโกะ♡", "", "输成这样还说努力过了？杂鱼♡", "補刀"),
+    _l("th-idle-01", "th", "idle", 1, "ยังไม่มาอีกเหรอ? รออยู่นะ♡", "", "还没来吗？我等着哦♡", "裝不在意"),
+    _l("th-idle-02", "th", "idle", 3, "รอนานมากแล้ว... หลงทางเหรอ ซาโกะ♡", "", "等好久了……你迷路了吗杂鱼♡", "叉腰"),
+    _l("th-clingy-01", "th", "clingy", 2, "สนใจฉันหน่อยสิ ซาโกะ♡", "", "关注我一下嘛，杂鱼♡", "黏人"),
+    _l("th-clingy-02", "th", "clingy", 5, "ถ้าไม่สนใจ ฉันจะกวนจนกว่าจะมอง ซาโกะ♡", "", "敢无视我，我就闹到你看着为止，杂鱼♡", "不依不饒"),
+    _l("th-praise-01", "th", "praise", 2, "หืม ก็ไม่แย่นะ♡ ...สำหรับซาโกะ♡", "", "嗯，还不错♡ ……对杂鱼来说♡", "傲嬌"),
+    _l("th-praise-02", "th", "praise", 4, "เก่งนี่♡ สักวันอาจจะเก่งจริงก็ได้ ซาโกะ♡", "", "厉害嘛♡ 也许总有一天会真的厉害，杂鱼♡", "嘴硬誇獎"),
+
+    # ------------------------------------------------------------------
+    # Vietnamese (Tiếng Việt)
+    # ------------------------------------------------------------------
+    _l("vi-zako-01", "vi", "zako", 3, "Chỉ có thế thôi à? Zako♡", "", "就这？杂鱼♡", "挑釁"),
+    _l("vi-zako-02", "vi", "zako", 5, "Đến con mèo của tôi còn mạnh hơn, zako♡", "", "连我的猫都比你强，杂鱼♡", "誇張"),
+    _l("vi-clumsy-01", "vi", "clumsy", 2, "Lại hụt nữa rồi, vụng về♡", "", "又失手了，真笨♡", "搖頭"),
+    _l("vi-clumsy-02", "vi", "clumsy", 4, "Lại làm hỏng nữa à? Zako♡", "", "又弄坏了？杂鱼♡", "假裝佩服"),
+    _l("vi-slow-01", "vi", "slow", 1, "Từ từ thôi, bạn chậm mà♡", "", "慢慢来，你本来就慢♡", "溫柔補刀"),
+    _l("vi-slow-02", "vi", "slow", 3, "Hôm nay bạn xong nổi không thế, zako♡?", "", "今天你能做完吗，杂鱼♡", "催促"),
+    _l("vi-lose-01", "vi", "lose", 2, "Lại thua rồi, zako♡", "", "又输了，杂鱼♡", "嘆氣"),
+    _l("vi-lose-02", "vi", "lose", 4, "Thua như vậy mà bảo là đã cố hết sức? Zako♡", "", "输成这样还说尽力了？杂鱼♡", "補刀"),
+    _l("vi-idle-01", "vi", "idle", 1, "Vẫn chưa đến à? Tôi đợi đây♡", "", "还没到吗？我等着♡", "裝不在意"),
+    _l("vi-idle-02", "vi", "idle", 3, "Đợi cả ngày rồi... bạn lạc đường à, zako♡?", "", "等了一整天……你迷路了吗杂鱼♡", "叉腰"),
+    _l("vi-clingy-01", "vi", "clingy", 2, "Để ý tôi một chút đi, zako♡", "", "关注我一下嘛，杂鱼♡", "黏人"),
+    _l("vi-clingy-02", "vi", "clingy", 5, "Không để ý là tôi trêu đến khi bạn phải nhìn, zako♡", "", "敢无视我，我就闹到你看着为止，杂鱼♡", "不依不饒"),
+    _l("vi-praise-01", "vi", "praise", 2, "Hừm, cũng không tệ♡ ...với một zako♡", "", "嗯，还不错♡ ……对杂鱼来说♡", "傲嬌"),
+    _l("vi-praise-02", "vi", "praise", 4, "Giỏi đấy♡ Biết đâu sau này khá hơn, zako♡", "", "厉害嘛♡ 说不定以后会更好，杂鱼♡", "嘴硬誇獎"),
+
+    # ------------------------------------------------------------------
+    # Indonesian (Bahasa Indonesia)
+    # ------------------------------------------------------------------
+    _l("id-zako-01", "id", "zako", 3, "Cuma segitu? Zako♡", "", "就这？杂鱼♡", "挑釁"),
+    _l("id-zako-02", "id", "zako", 5, "Bahkan kucingku lebih kuat, zako♡", "", "连我的猫都比你强，杂鱼♡", "誇張"),
+    _l("id-clumsy-01", "id", "clumsy", 2, "Meleset lagi? Ceroboh♡", "", "又偏了？真马虎♡", "搖頭"),
+    _l("id-clumsy-02", "id", "clumsy", 4, "Merusak lagi? Zako♡", "", "又弄坏了？杂鱼♡", "假裝佩服"),
+    _l("id-slow-01", "id", "slow", 1, "Pelan-pelan saja, kamu memang lambat♡", "", "慢慢来，你本来就慢♡", "溫柔補刀"),
+    _l("id-slow-02", "id", "slow", 3, "Selesai hari ini tidak, zako♡?", "", "今天能做完吗，杂鱼♡", "催促"),
+    _l("id-lose-01", "id", "lose", 2, "Kalah lagi, zako♡", "", "又输了，杂鱼♡", "嘆氣"),
+    _l("id-lose-02", "id", "lose", 4, "Kalah begitu lalu bilang sudah berusaha? Zako♡", "", "输成这样还说努力过了？杂鱼♡", "補刀"),
+    _l("id-idle-01", "id", "idle", 1, "Belum datang? Aku tunggu♡", "", "还没来？我等着♡", "裝不在意"),
+    _l("id-idle-02", "id", "idle", 3, "Menunggu lama sekali... kamu tersesat, zako♡?", "", "等了半天……你迷路了吗杂鱼♡", "叉腰"),
+    _l("id-clingy-01", "id", "clingy", 2, "Perhatikan aku sedikit, zako♡", "", "关注我一下嘛，杂鱼♡", "黏人"),
+    _l("id-clingy-02", "id", "clingy", 5, "Kalau diabaikan, aku akan mengganggu sampai kamu lihat, zako♡", "", "敢无视我，我就闹到你看着为止，杂鱼♡", "不依不饒"),
+    _l("id-praise-01", "id", "praise", 2, "Hmm, lumayan♡ ...untuk zako♡", "", "嗯，还行♡ ……对杂鱼来说♡", "傲嬌"),
+    _l("id-praise-02", "id", "praise", 4, "Bagus♡ Mungkin suatu hari kamu berguna, zako♡", "", "不错♡ 也许有一天你会有点用，杂鱼♡", "嘴硬誇獎"),
 )
 
 # ---------------------------------------------------------------------------
@@ -552,10 +804,25 @@ LINES: tuple[TauntLine, ...] = (
 # ---------------------------------------------------------------------------
 
 _LANGUAGE_ALIASES = {
-    "ja": "ja", "jp": "ja", "jpn": "ja", "japanese": "ja", "日语": "ja", "日語": "ja",
-    "zh": "zh", "cn": "zh", "zh-cn": "zh", "zh_cn": "zh", "zh-tw": "zh", "chinese": "zh", "中文": "zh",
+    "ja": "ja", "jp": "ja", "jpn": "ja", "japanese": "ja", "日语": "ja", "日語": "ja", "日本語": "ja",
+    "zh": "zh", "cn": "zh", "zh-cn": "zh", "zh_cn": "zh", "chinese": "zh", "中文": "zh",
+    "简体": "zh", "简体中文": "zh", "simplified chinese": "zh",
+    "tw": "tw", "zh-tw": "tw", "zh_tw": "tw", "zh-hant": "tw", "zh_hant": "tw",
+    "traditional chinese": "tw", "繁体": "tw", "繁体中文": "tw", "繁體": "tw", "繁體中文": "tw",
+    "台灣": "tw", "台湾": "tw", "taiwan": "tw", "hant": "tw",
     "en": "en", "en-us": "en", "en_us": "en", "english": "en", "英语": "en", "英文": "en",
-    "ko": "ko", "kr": "ko", "ko-kr": "ko", "korean": "ko", "韩语": "ko", "韓語": "ko",
+    "ko": "ko", "kr": "ko", "ko-kr": "ko", "korean": "ko", "韩语": "ko", "韓語": "ko", "한국어": "ko",
+    "es": "es", "spa": "es", "spanish": "es", "espanol": "es", "español": "es",
+    "西班牙语": "es", "西语": "es",
+    "fr": "fr", "fra": "fr", "french": "fr", "francais": "fr", "français": "fr",
+    "法语": "fr", "法語": "fr",
+    "de": "de", "deu": "de", "german": "de", "deutsch": "de", "德语": "de", "德語": "de",
+    "ru": "ru", "rus": "ru", "russian": "ru", "русский": "ru", "俄语": "ru", "俄語": "ru",
+    "th": "th", "tha": "th", "thai": "th", "ไทย": "th", "泰语": "th", "泰語": "th",
+    "vi": "vi", "vie": "vi", "vietnamese": "vi", "tieng viet": "vi", "tiếng việt": "vi",
+    "越南语": "vi", "越南語": "vi",
+    "id": "id", "ind": "id", "indonesian": "id", "bahasa": "id", "bahasa indonesia": "id",
+    "印尼语": "id", "印尼語": "id", "印度尼西亚语": "id",
     "mix": "mix", "mixed": "mix", "all": "mix", "混合": "mix",
 }
 _CATEGORY_ALIASES = {
@@ -570,7 +837,7 @@ _CATEGORY_ALIASES = {
 
 
 def normalize_language(value: Any, default: str = "ja") -> str:
-    """Map user/model input to ``ja|zh|en|ko|mix``."""
+    """Map user/model input to a language code, ``mix``, or the default."""
 
     raw = str(value or "").strip().lower()
     if raw in {"", "auto", "default", "自动"}:
@@ -590,7 +857,7 @@ def clamp_intensity(value: Any, default: int = 2) -> int:
         number = int(value)
     except (TypeError, ValueError):
         number = int(default)
-    return max(1, min(3, number))
+    return max(1, min(5, number))
 
 
 def _as_bool(value: Any, default: bool) -> bool:
@@ -644,41 +911,54 @@ _CATEGORY_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
         "lose", "lost", "defeat", "game over", "died",
         "負け", "負けた", "死んだ", "全滅",
         "졌", "패배", "죽었",
+        "perdi", "perdí", "derrota", "perdu", "verloren", "проиграл", "проиграла",
+        "แพ้", "thua", "kalah",
     )),
     ("clumsy", (
         "失误", "手滑", "笨", "手残", "点错", "按错", "踩空", "摔", "坑",
         "mistake", "miss", "clumsy", "misclick", "wrong button",
         "ミス", "へた", "ドジ", "滑った",
         "실수", "덤벙", "못해",
+        "torpe", "maladroit", "daneben", "опечатк", "опять мимо",
+        "พลาด", "hụt", "meleset",
     )),
     ("idle", (
         "还没到", "没来", "不在", "等你", "等待", "好久没", "没动静", "人呢",
         "not here", "not yet", "waiting for you", "idle", "absent",
         "まだ来ない", "到着", "いない", "待機",
         "아직", "안 왔", "기다",
+        "todavía no", "todavia no", "pas encore", "noch nicht", "ещё не",
+        "ยังไม่มา", "chưa đến", "belum datang",
     )),
     ("slow", (
         "慢", "磨蹭", "拖延", "等太", "等好久", "反应慢", "卡",
         "slow", "waiting", "took forever", "lag",
         "遅い", "のろ", "待たせ", "まだ",
         "느려", "기다",
+        "lento", "trop lent", "lentement", "langsam", "медлен",
+        "ช้า", "chậm", "lambat",
     )),
     ("clingy", (
         "理我", "看我", "陪我", "寂寞", "无聊", "别走", "关注",
         "look at me", "pay attention", "lonely", "ignore",
         "構って", "見て", "寂しい", "無視",
         "보고", "관심", "외로",
+        "mírame", "mirame", "occupe-toi", "kümmer", "внимание",
+        "สนใจ", "để ý", "perhatikan",
     )),
     ("praise", (
         "赢了", "成功", "过了", "厉害", "好棒", "第一", "满分", "做到了",
         "win", "won", "success", "great", "cleared", "perfect",
         "勝った", "成功", "すごい", "クリア",
         "이겼", "성공", "잘했",
+        "gané", "gane", "gagné", "gewonnen", "выиграл",
+        "ชนะ", "thắng", "menang",
     )),
     ("zako", (
         "杂鱼", "雑魚", "弱", "菜", "不行", "就这", "zako", "weak", "noob",
         "ざこ", "ざぁこ", "弱い", "へた",
         "자코", "약해", "못해",
+        "débil", "debil", "schwach", "слаб", "อ่อน", "yếu", "lemah",
     )),
 )
 
@@ -727,7 +1007,20 @@ def in_quiet_hours(now: datetime, spec: str) -> bool:
 # Selection
 # ---------------------------------------------------------------------------
 
-_MIX_WEIGHTS: dict[str, float] = {"ja": 0.60, "zh": 0.15, "en": 0.15, "ko": 0.10}
+_MIX_WEIGHTS: dict[str, float] = {
+    "ja": 0.35,
+    "zh": 0.12,
+    "tw": 0.04,
+    "en": 0.12,
+    "ko": 0.09,
+    "es": 0.07,
+    "fr": 0.06,
+    "de": 0.05,
+    "ru": 0.04,
+    "th": 0.02,
+    "vi": 0.02,
+    "id": 0.02,
+}
 
 _CATEGORY_WEIGHTS: dict[str, float] = {
     "zako": 0.26,

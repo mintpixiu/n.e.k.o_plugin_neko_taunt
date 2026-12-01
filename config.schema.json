@@ -10,8 +10,8 @@
         "default_language": {
           "type": "string",
           "title": "默认语言",
-          "description": "auto 会按宿主语言回退；ja 为默认，因为语录库以日语为主。mix 以日语为主，随机混入中/英/韩。",
-          "enum": ["auto", "ja", "zh", "en", "ko", "mix"],
+          "description": "auto 会按宿主语言回退；ja 为默认，因为语录库以日语为主。mix 以日语为主，随机混入其他 11 种语言。",
+          "enum": ["auto", "ja", "zh", "tw", "en", "ko", "es", "fr", "de", "ru", "th", "vi", "id", "mix"],
           "default": "ja",
           "x-title-i18n": {
             "zh-CN": "默认语言",
@@ -20,24 +20,30 @@
             "ko": "기본 언어"
           },
           "x-description-i18n": {
-            "zh-CN": "auto 会按宿主语言回退；ja 为默认，因为语录库以日语为主。",
-            "en": "auto falls back to the host language; ja is the default because the bank is mostly Japanese.",
-            "ja": "auto はホスト言語にフォールバックします。日本語中心のため既定は ja です。",
-            "ko": "auto는 호스트 언어로 대체됩니다. 일본어 중심이라 기본값은 ja입니다."
+            "zh-CN": "auto 会按宿主语言回退；ja 为默认，因为语录库以日语为主。mix 以日语为主随机混入其他语言。",
+            "en": "auto falls back to the host language; ja is the default because the bank is mostly Japanese. mix is Japanese-weighted random.",
+            "ja": "auto はホスト言語にフォールバックします。日本語中心のため既定は ja です。mix は日本語寄りのランダムです。",
+            "ko": "auto는 호스트 언어로 대체됩니다. 일본어 중심이라 기본값은 ja입니다. mix는 일본어 비중이 높은 무작위입니다."
           }
         },
         "default_intensity": {
           "type": "integer",
           "title": "默认强度",
-          "description": "1 = 轻飘飘的撒娇式；2 = 标准雌小鬼；3 = 更欠揍，但仍然只是玩闹。",
+          "description": "1 轻飘飘 / 2 标准雌小鬼 / 3 更欠揍 / 4 更毒舌 / 5 极限玩闹；都只是玩闹。",
           "minimum": 1,
-          "maximum": 3,
+          "maximum": 5,
           "default": 2,
           "x-title-i18n": {
             "zh-CN": "默认强度",
             "en": "Default intensity",
             "ja": "既定の強度",
             "ko": "기본 강도"
+          },
+          "x-description-i18n": {
+            "zh-CN": "1 轻飘飘 / 2 标准雌小鬼 / 3 更欠揍 / 4 更毒舌 / 5 极限玩闹；都只是玩闹。",
+            "en": "1 light / 2 classic mesugaki / 3 cheekier / 4 snarkier / 5 maximum tease; all playful.",
+            "ja": "1 ふわふわ / 2 標準メスガキ / 3 小憎らしい / 4 口が悪い / 5 限界ギリギリ。すべて遊びです。",
+            "ko": "1 살랑살랑 / 2 표준 메스가키 / 3 더 짓궂게 / 4 더 독설 / 5 한계까지. 모두 장난입니다."
           }
         },
         "auto_taunt": {
