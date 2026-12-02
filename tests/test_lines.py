@@ -188,6 +188,54 @@ def test_clamp_intensity_covers_five_levels() -> None:
     assert lines.clamp_intensity("abc") == 2
 
 
+def test_selector_never_leaves_the_requested_language() -> None:
+    """Picking Korean must never come back as Japanese (regression)."""
+
+    selector = lines.TauntSelector(rng=random.Random(21))
+    for code in lines.LANGUAGES:
+        for category in lines.CATEGORIES:
+            for level in range(1, 6):
+                picked = selector.select(
+                    language=code,
+                    category=category,
+                    intensity=level,
+                    default_language=code,
+                )
+                assert picked.lang == code, (code, category, level, picked.id)
+        # `auto` follows the configured default language.
+        picked = selector.select(language="auto", intensity=3, default_language=code)
+        assert picked.lang == code, (code, picked.id)
+
+
+def test_mix_returns_lines_from_different_languages() -> None:
+    selector = lines.TauntSelector(rng=random.Random(22))
+    pair = selector.select_mixed(intensity=3, count=2)
+    assert len(pair) == 2, pair
+    assert len({line.lang for line in pair}) == 2, [line.id for line in pair]
+    trio = selector.select_mixed(intensity=3, count=3)
+    assert len(trio) == 3, trio
+    assert len({line.lang for line in trio}) == 3, [line.id for line in trio]
+
+
+def test_delivery_prompt_hard_enforces_the_language() -> None:
+    line = next(item for item in lines.LINES if item.id == "ko-zako-01")
+    prompt = lines.delivery_prompt(line)
+    assert "语言要求" in prompt
+    assert "韩语" in prompt
+    assert line.text in prompt
+    assert "不要翻译" in prompt
+
+
+def test_mixed_delivery_prompt_lists_every_language() -> None:
+    japanese = next(item for item in lines.LINES if item.lang == "ja")
+    korean = next(item for item in lines.LINES if item.lang == "ko")
+    prompt = lines.delivery_prompt(japanese, extra=(korean,))
+    assert "2种不同的语言" in prompt
+    assert japanese.text in prompt and korean.text in prompt
+    assert "日语" in prompt and "韩语" in prompt
+    assert "不要把这几种语言" in prompt
+
+
 def test_situation_inference_works_in_all_languages() -> None:
     cases = {
         "游戏输了，好难受": "lose",

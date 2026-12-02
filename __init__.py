@@ -26,7 +26,7 @@ import asyncio
 import threading
 import time
 from datetime import datetime
-from typing import Any, Dict, List, Mapping
+from typing import Any, Dict, List, Mapping, Sequence
 
 from plugin.sdk.plugin import (
     Err,
@@ -293,6 +293,10 @@ class NekoTauntPlugin(NekoPluginBase):
         self._auto_count = 0
         self._last_line_id = ""
         self._started_at = time.time()
+        # Guards the panel write -> config_change reload race: the host can
+        # hand back the pre-write dump, which silently reverted a freshly
+        # chosen language back to the previous one.
+        self._config_write_at = 0.0
 
     # ------------------------------------------------------------------
     # Config helpers
@@ -361,6 +365,13 @@ class NekoTauntPlugin(NekoPluginBase):
 
     @lifecycle(id="config_change")
     async def config_change(self, **_):
+        # Our own panel writes emit a config-change reload, and the host may
+        # still return the previous dump at that moment.  Reloading then would
+        # revert what the user just picked (Korean -> Japanese), so a very
+        # recent local write wins.
+        if time.time() - self._config_write_at < 5.0:
+            self.logger.info("[neko_taunt] config_change skipped (recent local write)")
+            return Ok({"status": "reconfigured", "source": "local_write"})
         cfg = await self._load_config()
         self._auto_last_at = time.time()
         self.logger.info(
@@ -394,7 +405,55 @@ class NekoTauntPlugin(NekoPluginBase):
             default_language=str(self._cfg.get("default_language", "ja")),
         )
 
-    def _payload(self, line: lines.TauntLine, *, situation: str = "") -> Dict[str, Any]:
+    def _pick_bundle(
+        self,
+        *,
+        language: Any = "auto",
+        category: Any = "auto",
+        intensity: Any = None,
+        situation: Any = "",
+    ) -> List[lines.TauntLine]:
+        """Pick one line, or several languages' lines when ``language`` is mix.
+
+        A concrete language stays that language (the Korean-selected-but-Japanese
+        bug came from a cross-language fallback); only ``mix`` returns more than
+        one line, and those lines always come from different languages.
+        """
+
+        default_level = int(self._cfg.get("default_intensity", 2))
+        if intensity in (None, "", 0, "0"):
+            level = default_level
+        else:
+            level = lines.clamp_intensity(intensity, default_level)
+        default_language = str(self._cfg.get("default_language", "ja"))
+        requested = lines.normalize_language(language, default_language)
+        if requested == "mix":
+            mixed = self._selector.select_mixed(
+                category=str(category or "auto"),
+                intensity=level,
+                situation=str(situation or ""),
+                count=2,
+                default_language=default_language,
+            )
+            if mixed:
+                return mixed
+        return [
+            self._selector.select(
+                language=requested if requested in lines.LANGUAGES else "auto",
+                category=str(category or "auto"),
+                intensity=level,
+                situation=str(situation or ""),
+                default_language=default_language,
+            )
+        ]
+
+    def _payload(
+        self,
+        bundle: Sequence[lines.TauntLine],
+        *,
+        situation: str = "",
+    ) -> Dict[str, Any]:
+        line = bundle[0]
         include_romaji = bool(self._cfg.get("include_romaji", True))
         include_translation = bool(self._cfg.get("include_translation", True))
         data = lines.as_payload(
@@ -402,21 +461,42 @@ class NekoTauntPlugin(NekoPluginBase):
             include_romaji=include_romaji,
             include_translation=include_translation,
         )
-        data["summary"] = (
-            f"请用{data['language_name']}说：『{line.text}』。"
-            "只输出这一句，保持猫娘语气；不要解释、不要说教。"
-        )
+        extra = tuple(bundle[1:])
+        if extra:
+            languages = "、".join(
+                lines.LANGUAGE_NAMES.get(item.lang, item.lang) for item in bundle
+            )
+            data["summary"] = (
+                f"请用{languages}连着嘲讽，各说一句；"
+                "每句都要用该语言本来的写法，不要统一翻译。"
+            )
+            data["mixed"] = True
+            data["languages"] = [item.lang for item in bundle]
+            data["lines"] = [
+                lines.as_payload(
+                    item,
+                    include_romaji=include_romaji,
+                    include_translation=include_translation,
+                )
+                for item in bundle
+            ]
+        else:
+            data["summary"] = (
+                f"请用{data['language_name']}说：『{line.text}』。"
+                "只输出这一句，保持猫娘语气；不要翻译成别的语言，不要解释、不要说教。"
+            )
         data["instruction"] = lines.delivery_prompt(
             line,
             situation=situation,
             include_romaji=include_romaji,
             include_translation=include_translation,
+            extra=extra,
         )
         return data
 
     def _push_line(
         self,
-        line: lines.TauntLine,
+        bundle: Sequence[lines.TauntLine],
         *,
         situation: str = "",
         auto: bool = False,
@@ -424,12 +504,14 @@ class NekoTauntPlugin(NekoPluginBase):
         join: bool = False,
         target_lanlan: str | None = None,
     ) -> tuple[bool, str]:
+        line = bundle[0]
         prompt = lines.delivery_prompt(
             line,
             situation=situation,
             include_romaji=bool(self._cfg.get("include_romaji", True)),
             include_translation=bool(self._cfg.get("include_translation", True)),
             auto=auto,
+            extra=tuple(bundle[1:]),
         )
         if proactive:
             event_type = "proactive_taunt"
@@ -522,7 +604,7 @@ class NekoTauntPlugin(NekoPluginBase):
         **_: Any,
     ):
         try:
-            line = self._pick_line(
+            bundle = self._pick_bundle(
                 language=language,
                 category=category,
                 intensity=intensity,
@@ -531,8 +613,8 @@ class NekoTauntPlugin(NekoPluginBase):
         except Exception as exc:  # never leak a raw exception into the conversation
             self.logger.exception("[neko_taunt] selection failed")
             return _tool_error("SELECTION_FAILED", f"台词选择失败（{type(exc).__name__}），稍后再试。")
-        self._last_line_id = line.id
-        return self._payload(line, situation=str(situation or ""))
+        self._last_line_id = bundle[0].id
+        return self._payload(bundle, situation=str(situation or ""))
 
     # ------------------------------------------------------------------
     # Entries: generation and delivery
@@ -556,7 +638,7 @@ class NekoTauntPlugin(NekoPluginBase):
         **_,
     ):
         try:
-            line = self._pick_line(
+            bundle = self._pick_bundle(
                 language=language,
                 category=category,
                 intensity=intensity,
@@ -565,8 +647,8 @@ class NekoTauntPlugin(NekoPluginBase):
         except Exception as exc:
             self.logger.exception("[neko_taunt] taunt_now selection failed")
             return Err(SdkError(f"台词选择失败（{type(exc).__name__}）"))
-        self._last_line_id = line.id
-        return Ok(self._payload(line, situation=str(situation or "")))
+        self._last_line_id = bundle[0].id
+        return Ok(self._payload(bundle, situation=str(situation or "")))
 
     @ui.action(
         id="taunt_speak",
@@ -593,7 +675,7 @@ class NekoTauntPlugin(NekoPluginBase):
         **kwargs: Any,
     ):
         try:
-            line = self._pick_line(
+            bundle = self._pick_bundle(
                 language=language,
                 category=category,
                 intensity=intensity,
@@ -602,15 +684,16 @@ class NekoTauntPlugin(NekoPluginBase):
         except Exception as exc:
             self.logger.exception("[neko_taunt] taunt_speak selection failed")
             return Err(SdkError(f"台词选择失败（{type(exc).__name__}）"))
+        line = bundle[0]
         self._last_line_id = line.id
         submitted, reason = self._push_line(
-            line,
+            bundle,
             situation=str(situation or ""),
             target_lanlan=_lanlan_from_kwargs(kwargs),
         )
         if not submitted:
             return Err(SdkError(f"嘲讽没有送出去（{reason or 'transport unavailable'}）"))
-        return Ok({
+        payload: Dict[str, Any] = {
             "summary": f"已经让猫娘用{lines.LANGUAGE_NAMES[line.lang]}说：『{line.text}』。",
             "line": line.text,
             "language": line.lang,
@@ -618,7 +701,12 @@ class NekoTauntPlugin(NekoPluginBase):
             "intensity": line.intensity,
             "line_id": line.id,
             "submitted": True,
-        })
+        }
+        if len(bundle) > 1:
+            payload["mixed"] = True
+            payload["languages"] = [item.lang for item in bundle]
+            payload["lines"] = [item.text for item in bundle]
+        return Ok(payload)
 
     @plugin_entry(
         id="taunt_proactive",
@@ -653,7 +741,7 @@ class NekoTauntPlugin(NekoPluginBase):
                 "host_proactive": host_state.as_dict(),
             })
         try:
-            line = self._pick_line(
+            bundle = self._pick_bundle(
                 language=language,
                 category=category,
                 intensity=intensity,
@@ -662,10 +750,11 @@ class NekoTauntPlugin(NekoPluginBase):
         except Exception as exc:
             self.logger.exception("[neko_taunt] taunt_proactive selection failed")
             return Err(SdkError(f"台词选择失败（{type(exc).__name__}）"))
+        line = bundle[0]
         self._last_line_id = line.id
         join = str(self._cfg.get("proactive_delivery", "join")) == "join"
         submitted, reason = self._push_line(
-            line,
+            bundle,
             situation=str(situation or "这是猫娘主动搭话时顺便说的一句。"),
             proactive=True,
             join=join,
@@ -689,6 +778,8 @@ class NekoTauntPlugin(NekoPluginBase):
             "category": line.category,
             "intensity": line.intensity,
             "line_id": line.id,
+            "mixed": len(bundle) > 1,
+            "languages": [item.lang for item in bundle],
             "sent": True,
             "delivery": delivery,
             "joined_host_turn": join,
@@ -735,7 +826,7 @@ class NekoTauntPlugin(NekoPluginBase):
                 variants.append(lines.as_payload(other))
             if len(variants) >= 3:
                 break
-        data = self._payload(line, situation=str(situation or ""))
+        data = self._payload([line], situation=str(situation or ""))
         data["variants"] = variants
         data["summary"] = (
             f"{lines.LANGUAGE_NAMES[line.lang]}·{data['category_name']}："
@@ -862,6 +953,7 @@ class NekoTauntPlugin(NekoPluginBase):
         try:
             await self.config.update({"taunt": dict(self._cfg)}, timeout=5.0)
             persisted = True
+            self._config_write_at = time.time()
         except Exception as exc:
             self.logger.warning("[neko_taunt] config persist failed: {}", type(exc).__name__)
 
@@ -915,6 +1007,7 @@ class NekoTauntPlugin(NekoPluginBase):
         try:
             await self.config.update({"taunt": dict(self._cfg)}, timeout=5.0)
             persisted = True
+            self._config_write_at = time.time()
         except Exception as exc:
             self.logger.warning("[neko_taunt] config persist failed: {}", type(exc).__name__)
 
@@ -965,6 +1058,7 @@ class NekoTauntPlugin(NekoPluginBase):
         try:
             await self.config.update({"taunt": dict(self._cfg)}, timeout=5.0)
             persisted = True
+            self._config_write_at = time.time()
         except Exception as exc:
             self.logger.warning("[neko_taunt] config persist failed: {}", type(exc).__name__)
 
@@ -1027,13 +1121,14 @@ class NekoTauntPlugin(NekoPluginBase):
             self._auto_last_at = now
 
         category = self._cfg.get("auto_taunt_category", "auto")
-        line = self._pick_line(
+        bundle = self._pick_bundle(
             language="auto",
             category=category,
             situation="这是自动嘲讽：主人已经有一阵子没动静了。",
         )
+        line = bundle[0]
         submitted, reason = self._push_line(
-            line,
+            bundle,
             auto=True,
             join=str(self._cfg.get("proactive_delivery", "join")) == "join",
         )

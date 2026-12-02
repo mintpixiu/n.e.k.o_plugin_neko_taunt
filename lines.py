@@ -1206,9 +1206,15 @@ class TauntSelector:
         level = clamp_intensity(intensity, 2 if intensity is None else 2)
         requested = normalize_language(language, default_language)
         lang = self._pick_language(requested)
+        # Never leave the requested language while it still has any line: a
+        # Korean pick must not silently come back in Japanese.
         pool = self._pool(lang, resolved_category, level)
         if not pool:
             pool = self._pool_any_intensity(lang, resolved_category)
+        if not pool:
+            pool = self._pool_any_category(lang, level)
+        if not pool:
+            pool = [line for line in LINES if line.lang == lang]
         if not pool:
             pool = self._pool_by_category(resolved_category, level)
         if not pool:
@@ -1219,6 +1225,36 @@ class TauntSelector:
         chosen = self._choose(pool)
         with self._lock:
             self._recent.append(chosen.id)
+        return chosen
+
+    def select_mixed(
+        self,
+        *,
+        category: str = "auto",
+        intensity: int | None = None,
+        situation: str = "",
+        count: int = 2,
+        default_language: str = "ja",
+    ) -> list[TauntLine]:
+        """Pick ``count`` lines from *different* languages for the mix mode."""
+
+        wanted = max(2, min(3, int(count)))
+        chosen: list[TauntLine] = []
+        used: set[str] = set()
+        for _ in range(wanted * 6):
+            if len(chosen) >= wanted:
+                break
+            candidate = self.select(
+                language="mix",
+                category=category,
+                intensity=intensity,
+                situation=situation,
+                default_language=default_language,
+            )
+            if candidate.lang in used:
+                continue
+            used.add(candidate.lang)
+            chosen.append(candidate)
         return chosen
 
     def select_many(self, count: int, **kwargs: Any) -> list[TauntLine]:
@@ -1242,6 +1278,13 @@ class TauntSelector:
     @staticmethod
     def _pool_any_intensity(lang: str, category: str) -> list[TauntLine]:
         return [line for line in LINES if line.lang == lang and line.category == category]
+
+    @staticmethod
+    def _pool_any_category(lang: str, max_intensity: int) -> list[TauntLine]:
+        return [
+            line for line in LINES
+            if line.lang == lang and line.intensity <= max_intensity
+        ]
 
     @staticmethod
     def _pool_by_category(category: str, max_intensity: int) -> list[TauntLine]:
@@ -1377,32 +1420,61 @@ def delivery_prompt(
     include_romaji: bool = True,
     include_translation: bool = True,
     auto: bool = False,
+    extra: Sequence[TauntLine] = (),
 ) -> str:
     """Build the instruction the dialogue model receives.
 
-    The prompt deliberately carries the exact line, its Chinese meaning and a
-    short tone hint.  ``{MASTER_NAME}`` is expanded host-side (the plugin does
-    not know which session receives the push).
+    A single line is delivered verbatim in its own language.  ``extra`` turns
+    the delivery into a mixed-language taunt (the ``mix`` mode): several lines
+    from different countries, spoken one after another.
+
+    ``{MASTER_NAME}`` is expanded host-side (the plugin does not know which
+    session receives the push).
     """
 
     master = "{MASTER_NAME}"
-    language_name = LANGUAGE_NAMES.get(line.lang, line.lang)
     intro = "现在是自动嘲讽时间" if auto else "现在是猫娘嘲讽时间"
+    bundle = [line, *extra]
+
+    if len(bundle) == 1:
+        language_name = LANGUAGE_NAMES.get(line.lang, line.lang)
+        parts = [
+            f"{intro}。请用{language_name}对{master}说下面这句，"
+            "保持你平时的猫娘语气，只输出这一句（最多加一个语气词或一声猫叫），"
+            "不要解释、不要说教、不要道歉：",
+            f"「{line.text}」",
+        ]
+        detail: list[str] = []
+        if include_translation and line.meaning:
+            detail.append(f"中文意思：{line.meaning}")
+        if line.tone:
+            detail.append(f"语气：{line.tone}")
+        if detail:
+            parts.append("（" + "；".join(detail) + "）")
+        if include_romaji and line.romaji:
+            parts.append(f"罗马音参考：{line.romaji}")
+        parts.append(
+            f"语言要求：这句是{language_name}，必须原样说出来；"
+            "不要翻译成中文、日语或其他语言，也不要替换成别的句子。"
+        )
+        if situation.strip():
+            parts.append(f"可以自然地带一句当前情境：{situation.strip()[:120]}")
+        parts.append("规则：" + TAUNT_RULES)
+        return "\n".join(parts)
+
     parts = [
-        f"{intro}。请用{language_name}对{master}说下面这句，"
-        "保持你平时的猫娘语气，只输出这一句（最多加一个语气词或一声猫叫），"
-        "不要解释、不要说教、不要道歉：",
-        f"「{line.text}」",
+        f"{intro}。这次要用{len(bundle)}种不同的语言连着嘲讽{master}，"
+        "按下面的顺序，每种语言各说一句：",
     ]
-    detail: list[str] = []
-    if include_translation and line.meaning:
-        detail.append(f"中文意思：{line.meaning}")
-    if line.tone:
-        detail.append(f"语气：{line.tone}")
-    if detail:
-        parts.append("（" + "；".join(detail) + "）")
-    if include_romaji and line.romaji:
-        parts.append(f"罗马音参考：{line.romaji}")
+    for index, item in enumerate(bundle, start=1):
+        language_name = LANGUAGE_NAMES.get(item.lang, item.lang)
+        parts.append(f"{index}. {language_name}：「{item.text}」")
+        if include_translation and item.meaning:
+            parts.append(f"   （中文意思：{item.meaning}）")
+    parts.append(
+        "语言要求：每一句都要用该语言本来的写法说出来，不要把这几种语言"
+        "统一翻译成日语或中文，也不要跳过其中任何一种。"
+    )
     if situation.strip():
         parts.append(f"可以自然地带一句当前情境：{situation.strip()[:120]}")
     parts.append("规则：" + TAUNT_RULES)

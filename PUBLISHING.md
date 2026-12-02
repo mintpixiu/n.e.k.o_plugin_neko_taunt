@@ -122,6 +122,7 @@ taunt_mode(false, 0)                         恢复默认，自动关闭
 | `1.4.0` | 主动嘲讽默认改为 **join**（`ai_behavior="read"`）：台词融进 N.E.K.O 自己那轮主动搭话，不再另起一轮；新增 `proactive_delivery` 配置 | 未发布（本地/远端 main，待审） |
 | `1.5.0` | 控制面板增加**嘲讽语言**下拉（12 种语言 + 混合语言）；新增 `taunt_set_language` 入口/动作，写入 `default_language` | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.5.0>（tag 指向 `fb96a55`；资产 `neko_taunt.neko-plugin` 99,781 bytes / sha256 `1b921d32…`、`neko_taunt.market-release-check.txt`、`market-evidence.json`；未上 Market） |
 | `1.5.1` | 文档补丁：README 刷新（Release 安装、更新日志、目录树、验证说明）+ 发布证据记录；**运行时代码与 1.5.0 相同** | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.5.1>（资产见 Release 页面；未上 Market） |
+| `1.6.0` | **修复语言选错**：选韩语却输出日语（回退阶梯会跨语言，已锁死在该语言）；**混合语言改为真正的多语言输出**（一次两条、两种语言）；提示词加硬性语言要求；新增 12 语言 × 7 分类 × 5 档的回归测试 | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.6.0>（资产见 Release 页面；未上 Market） |
 
 版本号纪律：已发布过的版本号不复用；改代码必须升版本。
 
