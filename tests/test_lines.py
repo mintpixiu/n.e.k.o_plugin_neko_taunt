@@ -273,6 +273,14 @@ def test_normalize_config_clamps_and_types() -> None:
     assert default == lines.DEFAULT_CONFIG
 
 
+def test_language_options_cover_twelve_languages_plus_mix() -> None:
+    options = lines.language_options()
+    assert [item["code"] for item in options] == [*lines.LANGUAGES, "mix"]
+    for item in options:
+        assert item["name"].strip()
+        assert item["native"].strip()
+
+
 def test_proactive_delivery_normalisation() -> None:
     assert lines.normalize_delivery("join") == "join"
     assert lines.normalize_delivery("read") == "join"

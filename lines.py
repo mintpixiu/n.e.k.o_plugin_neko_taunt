@@ -971,6 +971,25 @@ def _as_bool(value: Any, default: bool) -> bool:
     return default
 
 
+def language_options() -> tuple[dict[str, str], ...]:
+    """Selectable languages for the control panel: the 12 codes plus ``mix``.
+
+    The panel renders these labels; keeping them here means the panel, the
+    selector and the tests all read the same list.
+    """
+
+    options: list[dict[str, str]] = [
+        {
+            "code": code,
+            "name": LANGUAGE_NAMES.get(code, code),
+            "native": LANGUAGE_NATIVE_NAMES.get(code, code),
+        }
+        for code in LANGUAGES
+    ]
+    options.append({"code": "mix", "name": "混合语言", "native": "Mix"})
+    return tuple(options)
+
+
 def normalize_delivery(value: Any, default: str = "join") -> str:
     """Map config input to ``join`` or ``separate``."""
 

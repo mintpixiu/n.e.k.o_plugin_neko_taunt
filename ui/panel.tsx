@@ -5,6 +5,7 @@ import {
   Progress,
   RefreshButton,
   SegmentedControl,
+  Select,
   Stack,
   StatusBadge,
   Text,
@@ -33,11 +34,22 @@ type SampleLine = {
   intensity?: number
 }
 
+type LanguageOption = {
+  code?: string
+  name?: string
+  native?: string
+}
+
 type PanelState = {
   intensity?: number
   min_intensity?: number
   max_intensity?: number
   intensity_name?: string
+  default_language?: string
+  languages?: LanguageOption[]
+  language?: string
+  language_name?: string
+  language_native?: string
   sample?: SampleLine | null
   samples?: SampleLine[]
   library_total?: number
@@ -73,11 +85,32 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
     typeof state.max_intensity === "number" && state.max_intensity > 0 ? state.max_intensity : 3
   const [sampleIndex, setSampleIndex] = useLocalState<number>("tauntSampleIndex", 0)
   const [busyLevel, setBusyLevel] = useLocalState<number>("tauntBusyLevel", 0)
+  const [busyLanguage, setBusyLanguage] = useLocalState<boolean>("tauntBusyLanguage", false)
 
   const setLevel = actions.find((action) => action.id === "taunt_set_intensity")
+  const setLanguage = actions.find((action) => action.id === "taunt_set_language")
   const index = samples.length > 0 ? sampleIndex % samples.length : 0
   const sample = samples.length > 0 ? samples[index] : state.sample || null
   const percent = Math.round((current / maxLevel) * 100)
+
+  const currentLanguage =
+    typeof state.default_language === "string" && state.default_language
+      ? state.default_language
+      : "ja"
+  const languages = Array.isArray(state.languages) ? state.languages : []
+  const languageOptions = languages.map((item) => {
+    const code = item.code || ""
+    const native = item.native || code
+    const name = item.name || ""
+    return {
+      value: code,
+      label: native && name && name !== native ? native + " · " + name : native || name || code,
+    }
+  })
+  const currentLanguageLabel =
+    state.language_native && state.language_name && state.language_native !== state.language_name
+      ? state.language_native + " · " + state.language_name
+      : state.language_native || state.language_name || currentLanguage
 
   const levelOptions = Array.from({ length: maxLevel }, (_, index) => index + 1).map((level) => ({
     value: level,
@@ -108,6 +141,25 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
     setSampleIndex((index + 1) % samples.length)
   }
 
+  async function applyLanguage(next: string) {
+    const code = String(next || "")
+    if (!code || code === currentLanguage || busyLanguage) return
+    if (!setLanguage) {
+      toast.error(t("panel.noAction", { defaultValue: "这个面板没有可用的调整动作。" }))
+      return
+    }
+    setBusyLanguage(true)
+    try {
+      await props.api.call("taunt_set_language", { language: code })
+      await props.api.refresh()
+      toast.success(t("panel.languageApplied", { defaultValue: "嘲讽语言已更新。" }))
+    } catch (error) {
+      toast.error(t("panel.failed", { defaultValue: "调整失败，请稍后再试。" }))
+    } finally {
+      setBusyLanguage(false)
+    }
+  }
+
   return (
     <Page
       title={t("panel.title", { defaultValue: "杂鱼等级" })}
@@ -134,6 +186,31 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
                 {t("panel.level." + current + ".hint", {
                   defaultValue: LEVEL_HINT_FALLBACK[current] || "",
                 })}
+              </Text>
+            </Stack>
+          </Stack>
+        </Card>
+
+        <Card title={t("panel.languageCard", { defaultValue: "嘲讽语言" })}>
+          <Stack gap={8}>
+            <Select
+              value={currentLanguage}
+              options={languageOptions}
+              disabled={busyLanguage || !setLanguage || languageOptions.length === 0}
+              onChange={(value) => {
+                void applyLanguage(value)
+              }}
+            />
+            <Stack gap={4}>
+              <StatusBadge tone="info" label={currentLanguageLabel} />
+              <Text>
+                {currentLanguage === "mix"
+                  ? t("panel.mixHint", {
+                      defaultValue: "混合语言：以日语为主（约 35%），随机混入其余 11 种。",
+                    })
+                  : t("panel.languageHint", {
+                      defaultValue: "选一种语言；也可以选「混合语言」让猫娘随机换语言。",
+                    })}
               </Text>
             </Stack>
           </Stack>

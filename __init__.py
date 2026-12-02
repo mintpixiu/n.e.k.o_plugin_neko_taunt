@@ -161,6 +161,21 @@ INTENSITY_SCHEMA: Dict[str, Any] = {
     "required": ["intensity"],
 }
 
+LANGUAGE_SCHEMA: Dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "language": {
+            "type": "string",
+            "enum": [*lines.LANGUAGES, "mix"],
+            "description": (
+                "嘲讽语言：ja/zh/tw/en/ko/es/fr/de/ru/th/vi/id，或 mix（以日语为主的随机混合）。"
+                "也接受 auto/中文/English 这类别名。"
+            ),
+        },
+    },
+    "required": ["language"],
+}
+
 # ---------------------------------------------------------------------------
 # Descriptions (written for the dialogue model and for Market reviewers)
 # ---------------------------------------------------------------------------
@@ -229,6 +244,12 @@ TAUNT_SET_LEVEL_DESCRIPTION = (
     "4 = 更毒舌，5 = 极限玩闹。"
     "写入默认强度，之后不指定 intensity 的嘲讽都按这个等级选词；"
     "只影响选词档位，不会解锁任何真正冒犯的内容。也用于控制面板的等级按钮。"
+)
+
+TAUNT_SET_LANGUAGE_DESCRIPTION = (
+    "选择嘲讽语言：ja/zh/tw/en/ko/es/fr/de/ru/th/vi/id，或 mix（以日语为主的随机混合）。"
+    "写入默认语言，之后「骂我一句」这类不指定语言的请求都按它来；单次请求仍可临时指定别的语言。"
+    "也接受 auto / 中文 / English / 日语 这类别名。控制面板的语言下拉走的就是这个入口。"
 )
 
 # ---------------------------------------------------------------------------
@@ -457,7 +478,8 @@ class NekoTauntPlugin(NekoPluginBase):
         # Preview the language the next taunt would actually use.  `auto` and
         # `mix` resolve to Japanese here (that is also the bank's centre).
         configured = str(self._cfg.get("default_language", "ja"))
-        language = configured if configured in lines.LANGUAGES else "ja"
+        chosen = configured if configured in (*lines.LANGUAGES, "mix") else "ja"
+        language = chosen if chosen in lines.LANGUAGES else "ja"
         samples = [
             lines.as_payload(line)
             for line in lines.sample_lines(level, language=language)
@@ -468,7 +490,11 @@ class NekoTauntPlugin(NekoPluginBase):
             "min_intensity": 1,
             "max_intensity": 5,
             "intensity_name": lines.INTENSITY_LABELS.get(level, ""),
+            "default_language": chosen,
+            "languages": list(lines.language_options()),
             "language": language,
+            "language_name": lines.LANGUAGE_NAMES.get(language, language),
+            "language_native": lines.LANGUAGE_NATIVE_NAMES.get(language, language),
             "sample": samples[0] if samples else None,
             "samples": samples,
             "library_total": library["total"],
@@ -904,6 +930,60 @@ class NekoTauntPlugin(NekoPluginBase):
             "intensity": level,
             "intensity_name": name,
             "previous_intensity": previous,
+            "persisted": persisted,
+            "sample": lines.as_payload(sample[0]) if sample else None,
+        })
+
+    @ui.action(
+        id="taunt_set_language",
+        label="选择嘲讽语言",
+        icon="languages",
+        tone="default",
+        order=60,
+    )
+    @plugin_entry(
+        id="taunt_set_language",
+        name="选择嘲讽语言",
+        description=TAUNT_SET_LANGUAGE_DESCRIPTION,
+        input_schema=LANGUAGE_SCHEMA,
+        llm_result_fields=["summary"],
+        metadata={"result_kind": "event", "expires_in_s": 30},
+    )
+    async def taunt_set_language_entry(
+        self,
+        *,
+        language: Any = None,
+        **_,
+    ):
+        previous = str(self._cfg.get("default_language", "ja"))
+        resolved = lines.normalize_language(language, previous)
+        if resolved not in (*lines.LANGUAGES, "mix"):
+            resolved = "ja"
+        self._cfg = lines.normalize_config({**self._cfg, "default_language": resolved})
+
+        persisted = False
+        try:
+            await self.config.update({"taunt": dict(self._cfg)}, timeout=5.0)
+            persisted = True
+        except Exception as exc:
+            self.logger.warning("[neko_taunt] config persist failed: {}", type(exc).__name__)
+
+        name = "混合语言" if resolved == "mix" else lines.LANGUAGE_NAMES.get(resolved, resolved)
+        preview_language = resolved if resolved in lines.LANGUAGES else "ja"
+        sample = lines.sample_lines(
+            int(self._cfg.get("default_intensity", 2)),
+            language=preview_language,
+        )
+        summary = (
+            f"嘲讽语言已设为 {name}"
+            + ("（已写入配置）" if persisted else "（仅本次运行生效）")
+        )
+        self.logger.info("[neko_taunt] language {} -> {}", previous, resolved)
+        return Ok({
+            "summary": summary,
+            "language": resolved,
+            "language_name": name,
+            "previous_language": previous,
             "persisted": persisted,
             "sample": lines.as_payload(sample[0]) if sample else None,
         })

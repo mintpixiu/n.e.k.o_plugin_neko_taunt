@@ -185,19 +185,26 @@ class TauntLine:
 
 纯读取，不推送。`metadata.result_kind="event"`，避免宿主把查询回执当成「任务完成汇报」。
 
-### 6.5 控制面板：杂鱼等级（Hosted UI）
+### 6.5 控制面板：杂鱼等级 + 语言（Hosted UI）
 
 `[[plugin.ui.panel]]` 声明一个 `ui/panel.tsx` 面板（`context = "taunt_panel"`，
-权限只有 `state:read` + `action:call`）。它只解决一件事：**用 1–5 五个档位控制强度**。
+权限只有 `state:read` + `action:call`）。它解决两件事：**选 1–5 档强度**、**选嘲讽语言**
+（12 种语言 + 混合语言）。
 
 - `@ui.context(id="taunt_panel")` 提供 `props.state`：
-  `intensity` / `min_intensity` / `max_intensity` / `intensity_name` / `language` /
+  `intensity` / `min_intensity` / `max_intensity` / `intensity_name` /
+  `default_language` / `languages`（14 个选项的 code/name/native）/
+  `language` / `language_name` / `language_native` /
   `sample`（首句）/ `samples`（同档候选）/ `library_total` / `by_language` / `auto_taunt`。
   预览语言跟着 `default_language` 走（`auto` / `mix` 按日语预览）。
 - `@ui.action(id="taunt_set_intensity")` 挂在同名 `@plugin_entry` 上，
   入口把 `default_intensity` 收敛到 1–5、写内存、尝试 `config.update`，
   返回 `intensity / previous_intensity / persisted / sample`；持久化失败仍然生效，
   只是 `persisted=false`（与 `taunt_mode` 同一套约定）。
+- `@ui.action(id="taunt_set_language")` 同样挂在同名入口上：把输入经
+  `normalize_language()` 收敛成 12 个代码或 `mix`，写 `default_language` 并持久化，
+  返回 `language / previous_language / persisted / sample`。单次请求仍可临时指定语言，
+  这个入口只改默认值。
 - 预览用 `lines.sample_lines()` 而不是 `TauntSelector.select()`：
   面板只是「看」，不该消耗对话选择器的去重历史，也不该让面板拖慢真正的嘲讽。
 - 面板文案走 `props.t("panel.*")`，四语都在 `i18n/<locale>.json`；

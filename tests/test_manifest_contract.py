@@ -100,7 +100,8 @@ def test_required_entries_and_tool_exist_and_are_async() -> None:
     entry_ids = _decorated_ids(tree, "plugin_entry", "id")
     tool_names = _decorated_ids(tree, "llm_tool", "name")
     for required in ("taunt_now", "taunt_speak", "taunt_proactive", "taunt_preview",
-                     "taunt_library", "taunt_status", "taunt_mode"):
+                     "taunt_library", "taunt_status", "taunt_mode",
+                     "taunt_set_intensity", "taunt_set_language"):
         assert required in entry_ids, required
     assert tool_names == ["neko_taunt"], tool_names
     assert len(entry_ids) == len(set(entry_ids)), "duplicate @plugin_entry ids"
@@ -154,14 +155,16 @@ def test_locale_files_are_complete_and_consistent() -> None:
         assert data["plugin.name"].strip()
         assert data["plugin.description"].strip()
         for key in ("taunt_speak", "taunt_preview", "taunt_library", "taunt_status",
-                    "taunt_set_intensity"):
+                    "taunt_set_intensity", "taunt_set_language"):
             assert data[f"action.{key}"].strip(), (locale, key)
         # The hosted control panel resolves its strings through the same bundle.
         for key in ("panel.title", "panel.subtitle", "panel.boundary",
                     "panel.level.1", "panel.level.2", "panel.level.3",
                     "panel.level.4", "panel.level.5",
                     "panel.level.1.hint", "panel.level.2.hint", "panel.level.3.hint",
-                    "panel.level.4.hint", "panel.level.5.hint"):
+                    "panel.level.4.hint", "panel.level.5.hint",
+                    "panel.languageCard", "panel.languageHint", "panel.mixHint",
+                    "panel.languageApplied"):
             assert data[key].strip(), (locale, key)
         if base is None:
             base = set(data)
@@ -219,6 +222,9 @@ def test_panel_context_and_action_are_wired_to_the_manifest() -> None:
     assert panel["context"] in _decorated_ids(tree, "context", "id"), "missing @ui.context provider"
     assert "taunt_set_intensity" in _decorated_ids(tree, "action", "id")
     assert "taunt_set_intensity" in _decorated_ids(tree, "plugin_entry", "id")
+    # Language selection lives in the same panel.
+    assert "taunt_set_language" in _decorated_ids(tree, "action", "id")
+    assert "taunt_set_language" in _decorated_ids(tree, "plugin_entry", "id")
 
 
 def test_config_schema_covers_every_manifest_key() -> None:
