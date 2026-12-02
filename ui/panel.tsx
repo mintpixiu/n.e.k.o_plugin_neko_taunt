@@ -1,6 +1,7 @@
 import {
   Button,
   Card,
+  NumberInput,
   Page,
   Progress,
   RefreshButton,
@@ -45,6 +46,9 @@ type PanelState = {
   min_intensity?: number
   max_intensity?: number
   intensity_name?: string
+  taunt_count?: number
+  min_count?: number
+  max_count?: number
   default_language?: string
   languages?: LanguageOption[]
   language?: string
@@ -86,12 +90,18 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
   const [sampleIndex, setSampleIndex] = useLocalState<number>("tauntSampleIndex", 0)
   const [busyLevel, setBusyLevel] = useLocalState<number>("tauntBusyLevel", 0)
   const [busyLanguage, setBusyLanguage] = useLocalState<boolean>("tauntBusyLanguage", false)
+  const [busyCount, setBusyCount] = useLocalState<boolean>("tauntBusyCount", false)
 
   const setLevel = actions.find((action) => action.id === "taunt_set_intensity")
   const setLanguage = actions.find((action) => action.id === "taunt_set_language")
+  const setCount = actions.find((action) => action.id === "taunt_set_count")
   const index = samples.length > 0 ? sampleIndex % samples.length : 0
   const sample = samples.length > 0 ? samples[index] : state.sample || null
   const percent = Math.round((current / maxLevel) * 100)
+
+  const currentCount = typeof state.taunt_count === "number" && state.taunt_count > 0 ? state.taunt_count : 1
+  const maxCount = typeof state.max_count === "number" && state.max_count > 1 ? state.max_count : 5
+  const [countDraft, setCountDraft] = useLocalState<number>("tauntCountDraft", currentCount)
 
   const currentLanguage =
     typeof state.default_language === "string" && state.default_language
@@ -160,6 +170,25 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
     }
   }
 
+  async function applyCount() {
+    const wanted = Math.max(1, Math.min(maxCount, Math.round(Number(countDraft) || 1)))
+    if (wanted === currentCount || busyCount) return
+    if (!setCount) {
+      toast.error(t("panel.noAction", { defaultValue: "这个面板没有可用的调整动作。" }))
+      return
+    }
+    setBusyCount(true)
+    try {
+      await props.api.call("taunt_set_count", { count: wanted })
+      await props.api.refresh()
+      toast.success(t("panel.countApplied", { defaultValue: "每次句数已更新。" }))
+    } catch (error) {
+      toast.error(t("panel.failed", { defaultValue: "调整失败，请稍后再试。" }))
+    } finally {
+      setBusyCount(false)
+    }
+  }
+
   return (
     <Page
       title={t("panel.title", { defaultValue: "杂鱼等级" })}
@@ -211,6 +240,37 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
                   : t("panel.languageHint", {
                       defaultValue: "选一种语言；也可以选「混合语言」让猫娘随机换语言。",
                     })}
+              </Text>
+            </Stack>
+          </Stack>
+        </Card>
+
+        <Card title={t("panel.countCard", { defaultValue: "每次说几句" })}>
+          <Stack gap={8}>
+            <NumberInput
+              value={countDraft}
+              min={1}
+              max={maxCount}
+              step={1}
+              disabled={!setCount || busyCount}
+              onChange={(value) =>
+                setCountDraft(Math.max(1, Math.min(maxCount, Math.round(Number(value) || 1))))
+              }
+            />
+            <Stack gap={4}>
+              <Button
+                disabled={!setCount || busyCount || countDraft === currentCount}
+                onClick={() => {
+                  void applyCount()
+                }}
+              >
+                {t("panel.countApply", { defaultValue: "应用" })}
+              </Button>
+              <StatusBadge tone="default" label={String(currentCount)} />
+              <Text>
+                {t("panel.countHint", {
+                  defaultValue: "1-5 句：指定语言就重复该语言；混合语言每句一个国家。",
+                })}
               </Text>
             </Stack>
           </Stack>

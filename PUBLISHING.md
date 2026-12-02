@@ -124,6 +124,7 @@ taunt_mode(false, 0)                         恢复默认，自动关闭
 | `1.5.1` | 文档补丁：README 刷新（Release 安装、更新日志、目录树、验证说明）+ 发布证据记录；**运行时代码与 1.5.0 相同** | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.5.1>（资产见 Release 页面；未上 Market） |
 | `1.6.0` | **修复语言选错**：选韩语却输出日语（回退阶梯会跨语言，已锁死在该语言）；**混合语言改为真正的多语言输出**（一次两条、两种语言）；提示词加硬性语言要求；新增 12 语言 × 7 分类 × 5 档的回归测试 | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.6.0>（资产见 Release 页面；未上 Market） |
 | `1.6.1` | 混合语言改为**均匀随机**：12 种语言等概率、顺序随机，不再固定日语打头；面板的混合预览按等级轮换语言 | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.6.1>（资产见 Release 页面；未上 Market） |
+| `1.7.0` | 新增**每次说几句**（1–5）：面板数字输入 + `taunt_set_count` 入口，`taunt_count` 配置；指定语言重复该语言、mix 每句一种语言；**主动搭话与自动嘲讽按同一数量输出** | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.7.0>（资产见 Release 页面；未上 Market） |
 
 版本号纪律：已发布过的版本号不复用；改代码必须升版本。
 

@@ -93,6 +93,7 @@ TAUNT_RULES = (
 DEFAULT_CONFIG: dict[str, Any] = {
     "default_language": "ja",
     "default_intensity": 2,
+    "taunt_count": 1,
     "auto_taunt": False,
     "auto_taunt_interval_minutes": 0,
     "auto_taunt_max_per_session": 8,
@@ -957,6 +958,16 @@ def clamp_intensity(value: Any, default: int = 2) -> int:
     return max(1, min(5, number))
 
 
+def clamp_count(value: Any, default: int = 1) -> int:
+    """How many taunt lines one delivery contains (1-5)."""
+
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        number = int(default)
+    return max(1, min(5, number))
+
+
 def _as_bool(value: Any, default: bool) -> bool:
     if isinstance(value, bool):
         return value
@@ -1009,6 +1020,7 @@ def normalize_config(raw: Any) -> dict[str, Any]:
     return {
         "default_language": normalize_language(data.get("default_language", "ja"), "ja"),
         "default_intensity": clamp_intensity(data.get("default_intensity", 2)),
+        "taunt_count": clamp_count(data.get("taunt_count", 1)),
         "auto_taunt": _as_bool(data.get("auto_taunt", False), False),
         "auto_taunt_interval_minutes": max(
             0, min(180, _safe_int(data.get("auto_taunt_interval_minutes", 0), 0))
@@ -1243,7 +1255,7 @@ class TauntSelector:
         same probability, and each delivery uses a different country's line.
         """
 
-        wanted = max(2, min(3, int(count)))
+        wanted = max(1, min(5, int(count)))
         languages = list(LANGUAGES)
         self._rng.shuffle(languages)
         chosen: list[TauntLine] = []
@@ -1261,6 +1273,85 @@ class TauntSelector:
                 continue
             chosen.append(candidate)
         return chosen
+
+    def select_bundle(
+        self,
+        *,
+        language: str = "auto",
+        category: str = "auto",
+        intensity: int | None = None,
+        situation: str = "",
+        count: int = 1,
+        default_language: str = "ja",
+    ) -> list[TauntLine]:
+        """Return ``count`` lines for one delivery.
+
+        ``mix`` returns one line per language (all different); a concrete
+        language returns several lines of that same language, never mixing in
+        another country.
+        """
+
+        wanted = max(1, min(5, int(count)))
+        requested = normalize_language(language, default_language)
+        if requested == "mix":
+            # "Mixed" only makes sense with at least two countries.
+            return self.select_mixed(
+                category=category,
+                intensity=intensity,
+                situation=situation,
+                count=max(2, wanted),
+                default_language=default_language,
+            )
+        picked: list[TauntLine] = []
+        seen: set[str] = set()
+        for _ in range(wanted * 4):
+            if len(picked) >= wanted:
+                break
+            line = self.select(
+                language=requested,
+                category=category,
+                intensity=intensity,
+                situation=situation,
+                default_language=default_language,
+            )
+            if line.id in seen:
+                continue
+            seen.add(line.id)
+            picked.append(line)
+
+        # A narrow mood/intensity pool may not hold ``count`` distinct lines;
+        # widen inside the same language before giving up on the count.
+        if len(picked) < wanted:
+            level = clamp_intensity(intensity, 2)
+            cat = normalize_category(category)
+            tiers = (
+                [line for line in LINES if line.lang == requested and line.category == cat],
+                [line for line in LINES if line.lang == requested and line.intensity <= level],
+                [line for line in LINES if line.lang == requested],
+            )
+            for tier in tiers:
+                if len(picked) >= wanted:
+                    break
+                self._rng.shuffle(tier)
+                for line in tier:
+                    if len(picked) >= wanted:
+                        break
+                    if line.id in seen:
+                        continue
+                    seen.add(line.id)
+                    picked.append(line)
+
+        if not picked:
+            picked.append(
+                self.select(
+                    language=requested,
+                    category=category,
+                    intensity=intensity,
+                    situation=situation,
+                    default_language=default_language,
+                )
+            )
+        return picked
 
     def select_many(self, count: int, **kwargs: Any) -> list[TauntLine]:
         wanted = max(0, min(20, int(count)))
@@ -1494,19 +1585,31 @@ def delivery_prompt(
         parts.append("规则：" + TAUNT_RULES)
         return "\n".join(parts)
 
-    parts = [
-        f"{intro}。这次要用{len(bundle)}种不同的语言连着嘲讽{master}，"
-        "按下面的顺序，每种语言各说一句：",
-    ]
+    languages = {item.lang for item in bundle}
+    if len(languages) == 1:
+        only = LANGUAGE_NAMES.get(bundle[0].lang, bundle[0].lang)
+        parts = [
+            f"{intro}。这次要连着用{only}说{len(bundle)}句嘲讽{master}，按下面的顺序：",
+        ]
+    else:
+        parts = [
+            f"{intro}。这次要用{len(languages)}种不同的语言连着嘲讽{master}，"
+            "按下面的顺序，每种语言各说一句：",
+        ]
     for index, item in enumerate(bundle, start=1):
         language_name = LANGUAGE_NAMES.get(item.lang, item.lang)
         parts.append(f"{index}. {language_name}：「{item.text}」")
         if include_translation and item.meaning:
             parts.append(f"   （中文意思：{item.meaning}）")
-    parts.append(
-        "语言要求：每一句都要用该语言本来的写法说出来，不要把这几种语言"
-        "统一翻译成日语或中文，也不要跳过其中任何一种。"
-    )
+    if len(languages) == 1:
+        parts.append(
+            "语言要求：这几句都用同一种语言说出来，不要中途换成别的语言，也不要跳过任何一句。"
+        )
+    else:
+        parts.append(
+            "语言要求：每一句都要用该语言本来的写法说出来，不要把这几种语言"
+            "统一翻译成日语或中文，也不要跳过其中任何一种。"
+        )
     if situation.strip():
         parts.append(f"可以自然地带一句当前情境：{situation.strip()[:120]}")
     parts.append("规则：" + TAUNT_RULES)

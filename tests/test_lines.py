@@ -258,6 +258,36 @@ def test_mixed_delivery_prompt_lists_every_language() -> None:
     assert "不要把这几种语言" in prompt
 
 
+def test_bundle_count_is_configurable_and_keeps_the_language() -> None:
+    assert lines.clamp_count(0) == 1
+    assert lines.clamp_count(3) == 3
+    assert lines.clamp_count(99) == 5
+    assert lines.clamp_count("2") == 2
+    assert lines.clamp_count(None) == 1
+
+    selector = lines.TauntSelector(rng=random.Random(31))
+    for count in (1, 2, 3, 5):
+        bundle = selector.select_bundle(language="ko", count=count, intensity=3)
+        assert len(bundle) == count, (count, len(bundle))
+        assert all(line.lang == "ko" for line in bundle)
+        assert len({line.id for line in bundle}) == len(bundle), "duplicate lines"
+
+    mixed = selector.select_bundle(language="mix", count=4, intensity=3)
+    assert len(mixed) == 4
+    assert len({line.lang for line in mixed}) == 4, [line.id for line in mixed]
+
+
+def test_multi_line_prompt_says_how_many_lines() -> None:
+    japanese = lines.sample_lines(2, language="ja", limit=2)
+    prompt = lines.delivery_prompt(japanese[0], extra=(japanese[1],))
+    assert "连着用日语说2句" in prompt
+    assert "不要中途换成别的语言" in prompt
+
+    korean = lines.sample_lines(2, language="ko", limit=1)[0]
+    mixed_prompt = lines.delivery_prompt(japanese[0], extra=(korean,))
+    assert "2种不同的语言" in mixed_prompt
+
+
 def test_situation_inference_works_in_all_languages() -> None:
     cases = {
         "游戏输了，好难受": "lose",

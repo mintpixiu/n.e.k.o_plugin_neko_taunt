@@ -17,6 +17,10 @@ default_language = "ja"
 # 4 = snarkier, 5 = maximum tease (all still playful).
 default_intensity = 2
 
+# How many lines one delivery contains (1-5).  A concrete language repeats
+# that language; `mix` uses a different country per line.
+taunt_count = 1
+
 # Timed taunts are opt-in.  Enabling this makes the plugin push a taunt every
 # `auto_taunt_interval_minutes` while the host is running, up to
 # `auto_taunt_max_per_session` times per plugin session, never inside

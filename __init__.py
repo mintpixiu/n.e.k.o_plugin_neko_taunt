@@ -83,6 +83,12 @@ TAUNT_SCHEMA: Dict[str, Any] = {
                 "不传用配置默认值。"
             ),
         },
+        "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "description": "一次说几句（1-5）。不传用配置里的 taunt_count。",
+        },
         "situation": {
             "type": "string",
             "maxLength": 300,
@@ -161,8 +167,21 @@ INTENSITY_SCHEMA: Dict[str, Any] = {
     "required": ["intensity"],
 }
 
-LANGUAGE_SCHEMA: Dict[str, Any] = {
+COUNT_SCHEMA: Dict[str, Any] = {
     "type": "object",
+    "properties": {
+        "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "default": 1,
+            "description": "一次输出几句嘲讽（1-5）。混合语言时每句是一种不同的语言。",
+        },
+    },
+    "required": ["count"],
+}
+
+LANGUAGE_SCHEMA: Dict[str, Any] = {    "type": "object",
     "properties": {
         "language": {
             "type": "string",
@@ -250,6 +269,12 @@ TAUNT_SET_LANGUAGE_DESCRIPTION = (
     "选择嘲讽语言：ja/zh/tw/en/ko/es/fr/de/ru/th/vi/id，或 mix（以日语为主的随机混合）。"
     "写入默认语言，之后「骂我一句」这类不指定语言的请求都按它来；单次请求仍可临时指定别的语言。"
     "也接受 auto / 中文 / English / 日语 这类别名。控制面板的语言下拉走的就是这个入口。"
+)
+
+TAUNT_SET_COUNT_DESCRIPTION = (
+    "设置一次输出几句嘲讽（1-5）。1 = 只回一句；2-5 = 连着说多句。"
+    "指定语言时这几句都是同一语言；混合语言（mix）时每句来自不同国家。"
+    "控制面板的数字输入框走的就是这个入口，主动搭话与自动嘲讽也按这个数量输出。"
 )
 
 # ---------------------------------------------------------------------------
@@ -412,12 +437,14 @@ class NekoTauntPlugin(NekoPluginBase):
         category: Any = "auto",
         intensity: Any = None,
         situation: Any = "",
+        count: Any = None,
     ) -> List[lines.TauntLine]:
-        """Pick one line, or several languages' lines when ``language`` is mix.
+        """Pick one or more lines for a single delivery.
 
-        A concrete language stays that language (the Korean-selected-but-Japanese
-        bug came from a cross-language fallback); only ``mix`` returns more than
-        one line, and those lines always come from different languages.
+        ``count`` (or the ``taunt_count`` config) decides how many lines go
+        out.  ``mix`` returns one line per language (all different); a concrete
+        language returns several lines of that same language, never mixing in
+        another country.
         """
 
         default_level = int(self._cfg.get("default_intensity", 2))
@@ -425,18 +452,22 @@ class NekoTauntPlugin(NekoPluginBase):
             level = default_level
         else:
             level = lines.clamp_intensity(intensity, default_level)
+        if count in (None, "", 0, "0"):
+            wanted = int(self._cfg.get("taunt_count", 1))
+        else:
+            wanted = lines.clamp_count(count)
         default_language = str(self._cfg.get("default_language", "ja"))
         requested = lines.normalize_language(language, default_language)
-        if requested == "mix":
-            mixed = self._selector.select_mixed(
-                category=str(category or "auto"),
-                intensity=level,
-                situation=str(situation or ""),
-                count=2,
-                default_language=default_language,
-            )
-            if mixed:
-                return mixed
+        bundle = self._selector.select_bundle(
+            language=requested,
+            category=str(category or "auto"),
+            intensity=level,
+            situation=str(situation or ""),
+            count=wanted,
+            default_language=default_language,
+        )
+        if bundle:
+            return bundle
         return [
             self._selector.select(
                 language=requested if requested in lines.LANGUAGES else "auto",
@@ -581,6 +612,9 @@ class NekoTauntPlugin(NekoPluginBase):
             "min_intensity": 1,
             "max_intensity": 5,
             "intensity_name": lines.INTENSITY_LABELS.get(level, ""),
+            "taunt_count": int(self._cfg.get("taunt_count", 1)),
+            "min_count": 1,
+            "max_count": 5,
             "default_language": chosen,
             "languages": list(lines.language_options()),
             "language": language,
@@ -610,6 +644,7 @@ class NekoTauntPlugin(NekoPluginBase):
         category: Any = "auto",
         intensity: Any = None,
         situation: Any = "",
+        count: Any = None,
         **_: Any,
     ):
         try:
@@ -618,6 +653,7 @@ class NekoTauntPlugin(NekoPluginBase):
                 category=category,
                 intensity=intensity,
                 situation=situation,
+                count=count,
             )
         except Exception as exc:  # never leak a raw exception into the conversation
             self.logger.exception("[neko_taunt] selection failed")
@@ -644,6 +680,7 @@ class NekoTauntPlugin(NekoPluginBase):
         category: Any = "auto",
         intensity: Any = None,
         situation: Any = "",
+        count: Any = None,
         **_,
     ):
         try:
@@ -652,6 +689,7 @@ class NekoTauntPlugin(NekoPluginBase):
                 category=category,
                 intensity=intensity,
                 situation=situation,
+                count=count,
             )
         except Exception as exc:
             self.logger.exception("[neko_taunt] taunt_now selection failed")
@@ -681,6 +719,7 @@ class NekoTauntPlugin(NekoPluginBase):
         category: Any = "auto",
         intensity: Any = None,
         situation: Any = "",
+        count: Any = None,
         **kwargs: Any,
     ):
         try:
@@ -689,6 +728,7 @@ class NekoTauntPlugin(NekoPluginBase):
                 category=category,
                 intensity=intensity,
                 situation=situation,
+                count=count,
             )
         except Exception as exc:
             self.logger.exception("[neko_taunt] taunt_speak selection failed")
@@ -732,6 +772,7 @@ class NekoTauntPlugin(NekoPluginBase):
         category: Any = "auto",
         intensity: Any = None,
         situation: Any = "",
+        count: Any = None,
         **kwargs: Any,
     ):
         host_state = await self._read_host_proactive(force=True)
@@ -755,6 +796,7 @@ class NekoTauntPlugin(NekoPluginBase):
                 category=category,
                 intensity=intensity,
                 situation=situation,
+                count=count,
             )
         except Exception as exc:
             self.logger.exception("[neko_taunt] taunt_proactive selection failed")
@@ -815,6 +857,7 @@ class NekoTauntPlugin(NekoPluginBase):
         category: Any = "auto",
         intensity: Any = None,
         situation: Any = "",
+        count: Any = None,
         **_,
     ):
         try:
@@ -823,6 +866,7 @@ class NekoTauntPlugin(NekoPluginBase):
                 category=category,
                 intensity=intensity,
                 situation=situation,
+                count=count,
             )
         except Exception as exc:
             return Err(SdkError(f"台词选择失败（{type(exc).__name__}）"))
@@ -1089,6 +1133,51 @@ class NekoTauntPlugin(NekoPluginBase):
             "previous_language": previous,
             "persisted": persisted,
             "sample": lines.as_payload(sample[0]) if sample else None,
+        })
+
+    @ui.action(
+        id="taunt_set_count",
+        label="设置每次说几句",
+        icon="hash",
+        tone="default",
+        order=70,
+    )
+    @plugin_entry(
+        id="taunt_set_count",
+        name="设置每次说几句",
+        description=TAUNT_SET_COUNT_DESCRIPTION,
+        input_schema=COUNT_SCHEMA,
+        llm_result_fields=["summary"],
+        metadata={"result_kind": "event", "expires_in_s": 30},
+    )
+    async def taunt_set_count_entry(
+        self,
+        *,
+        count: Any = None,
+        **_,
+    ):
+        previous = int(self._cfg.get("taunt_count", 1))
+        resolved = lines.clamp_count(count, previous)
+        self._cfg = lines.normalize_config({**self._cfg, "taunt_count": resolved})
+
+        persisted = False
+        try:
+            await self.config.update({"taunt": dict(self._cfg)}, timeout=5.0)
+            persisted = True
+            self._config_write_at = time.time()
+        except Exception as exc:
+            self.logger.warning("[neko_taunt] config persist failed: {}", type(exc).__name__)
+
+        summary = (
+            f"每次嘲讽已设为 {resolved} 句"
+            + ("（已写入配置）" if persisted else "（仅本次运行生效）")
+        )
+        self.logger.info("[neko_taunt] count {} -> {}", previous, resolved)
+        return Ok({
+            "summary": summary,
+            "count": resolved,
+            "previous_count": previous,
+            "persisted": persisted,
         })
 
     # ------------------------------------------------------------------

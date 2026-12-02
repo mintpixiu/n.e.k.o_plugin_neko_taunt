@@ -18,7 +18,7 @@ keywords = [
     "强度", "等级", "杂鱼等级", "力度",
     "neko_taunt", "taunt_now",
 ]
-version = "1.6.1"
+version = "1.7.0"
 entry = "plugin.plugins.neko_taunt:NekoTauntPlugin"
 
 [plugin.author]
@@ -74,6 +74,11 @@ default_language = "ja"
 
 # 1 = light teasing, 2 = standard mesugaki, 3 = cheekier (still playful).
 default_intensity = 2
+
+# How many lines one delivery contains (1-5).  With a concrete language these
+# are several lines of that language; with `mix` each line is a different
+# country.  Panel number input writes this value.
+taunt_count = 1
 
 # Opt-in timed taunts.  Disabled by default; enabling it is an explicit action
 # (taunt_mode or the config panel).

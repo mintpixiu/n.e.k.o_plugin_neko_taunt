@@ -7,16 +7,16 @@
 不是让模型自由发挥，而是把**手写的、可审计的台词**递给她：她会保留自己的称呼和语气，把指定那一句说出来。台词库 **361 句、12 种语言、5 个强度档位**；日语 **127 句**是绝对主力，7 个情绪 × 5 个档位**每格至少 3 句、没有空格**，其余 11 种语言也覆盖同样的分类和档位。
 
 - 插件 ID：`neko_taunt`
-- 版本：`1.6.1`
+- 版本：`1.7.0`
 - 类型：普通 Plugin（Python，独立进程）
 - 依赖：无（只用标准库 + N.E.K.O 插件 SDK）
 - 联网：**没有外部网络**；只对 `127.0.0.1:48911` 发一个只读 GET，读取宿主自己的「主动搭话」开关
 - 不读聊天、不读屏幕、不写文件
 - 市场状态：`1.0.2` 已上架。市场插件 id `158`，stable 最新版 `1.0.2`，
   `verification_status: passed`；页面 <https://market.project-neko.cn/#/plugin/158>
-- GitHub 最新 Release：**`v1.6.1`** — <https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/latest>
+- GitHub 最新 Release：**`v1.7.0`** — <https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/latest>
   （由官方 Release workflow 构建，资产 `neko_taunt.neko-plugin`，具体大小与 sha256 见 Release 页面）
-- 市场还没跟上 GitHub：Market 上仍是 `1.0.2`，`1.1.0`–`1.6.1` 只在 GitHub Release
+- 市场还没跟上 GitHub：Market 上仍是 `1.0.2`，`1.1.0`–`1.7.0` 只在 GitHub Release
 
 ---
 
@@ -26,6 +26,7 @@
 |---|---|
 | 指定语言 | `auto` / `ja` / `zh` / `tw` / `en` / `ko` / `es` / `fr` / `de` / `ru` / `th` / `vi` / `id` / `mix`；**选具体语言就只说那一种**，`mix` 才是多语言混合 |
 | 混合语言 | `mix` = 一次输出**两种不同国家**的嘲讽（如韩语 + 西班牙语），**语言和先后顺序都随机**，不偏向日语 |
+| 每次说几句 | 面板里可以填 **1–5 句**（`taunt_count`）：指定语言就重复该语言，混合语言则每句一个国家；**主动搭话和自动嘲讽也按这个数量说** |
 | 指定情绪 | 杂鱼、手笨、磨蹭、输了、还没到、黏人、嘴硬夸奖 |
 | 指定强度 | 1 轻飘飘 / 2 标准雌小鬼 / 3 更欠揍 / 4 更毒舌 / 5 极限玩闹（都只是玩闹） |
 | 控制面板 | 插件管理里的「杂鱼等级」面板：1–5 档一键切换 + 12 种语言/混合语言下拉，并直接预览所选组合的台词 |
@@ -177,6 +178,7 @@
 |---|---|---|---|
 | `default_language` | `ja` | `auto`/`ja`/`zh`/`tw`/`en`/`ko`/`es`/`fr`/`de`/`ru`/`th`/`vi`/`id`/`mix` | 默认语言 |
 | `default_intensity` | `2` | 1–5 | 默认强度 |
+| `taunt_count` | `1` | 1–5 | 一次输出几句；指定语言重复该语言，mix 每句一个国家 |
 | `auto_taunt` | `false` | bool | 定时自动嘲讽 |
 | `auto_taunt_interval_minutes` | `0` | 0 / 5–180 | 0 = 跟随宿主主动搭话间隔（最低 5 分钟） |
 | `auto_taunt_max_per_session` | `8` | 1–50 | 每次会话上限 |
@@ -281,6 +283,7 @@ uv run neko-plugin check -r --market-release neko_taunt
 | `1.5.1` | 文档补丁：README 全面刷新（Release 安装路径、更新日志、目录树、验证说明），PUBLISHING 记录发布证据 |
 | `1.6.0` | **修复语言选错**：选韩语不会再掉回日语（回退阶梯锁死在该语言）；**混合语言改为真正的多语言输出**（一次两句、两种语言）；提示里加硬性语言要求 |
 | `1.6.1` | 混合语言改为**均匀随机**：不再固定「日语打头」，12 种语言等概率，顺序也随机；面板预览同样按等级轮换语言 |
+| `1.7.0` | 新增**每次说几句**（1–5，面板数字输入 + `taunt_set_count`）：指定语言重复该语言、混合语言每句一个国家；**主动搭话 / 自动嘲讽同样按这个数量输出** |
 
 完整发布记录（含 tag、包大小、sha256、Release 链接）见 [`PUBLISHING.md`](PUBLISHING.md)。
 
