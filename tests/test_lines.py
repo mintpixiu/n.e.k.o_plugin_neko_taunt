@@ -273,6 +273,20 @@ def test_normalize_config_clamps_and_types() -> None:
     assert default == lines.DEFAULT_CONFIG
 
 
+def test_proactive_delivery_normalisation() -> None:
+    assert lines.normalize_delivery("join") == "join"
+    assert lines.normalize_delivery("read") == "join"
+    assert lines.normalize_delivery("融入") == "join"
+    assert lines.normalize_delivery("separate") == "separate"
+    assert lines.normalize_delivery("respond") == "separate"
+    assert lines.normalize_delivery("单独") == "separate"
+    assert lines.normalize_delivery("nonsense") == "join"
+    assert lines.normalize_delivery(None) == "join"
+    cfg = lines.normalize_config({"proactive_delivery": "separate"})
+    assert cfg["proactive_delivery"] == "separate"
+    assert lines.normalize_config({})["proactive_delivery"] == "join"
+
+
 def test_library_summary_filters_and_counts() -> None:
     data = lines.library_summary(language="ja", category="zako", limit=3)
     assert data["language"] == "ja"

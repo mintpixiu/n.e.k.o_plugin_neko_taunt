@@ -162,17 +162,24 @@ class TauntLine:
 
 ### 6.3 主动推送：`taunt_speak` / `taunt_proactive` / 自动模式
 
-`push_message(visibility=[], ai_behavior="respond", parts=[text])`：
+`push_message(visibility=[], ai_behavior=..., parts=[text])`：
 
 - `visibility=[]`：用户看不到插件原文，只看到猫娘生成的那一句。
-- `ai_behavior="respond"`：宿主立即起一轮对话。
+- `ai_behavior` 由 `proactive_delivery` 决定：
+  - `join`（默认）→ `"read"`：台词进上下文但不打断、不起新回合。N.E.K.O 自己那轮
+    主动搭话开口时，猫娘顺手把它说出来——这是「配合宿主主动搭话」的主路径。
+  - `separate` → `"respond"`：宿主立即起一轮，插件自己说话。
+  - `taunt_speak` 永远用 `"respond"`（用户明确要求「现在就骂」）。
 - 文本里带 `{MASTER_NAME}` 占位符，由宿主按 session 展开（插件不知道消息会落到哪个角色）。
 - `target_lanlan` 从入口 `_ctx` 取，保证多角色时路由正确。
 
-`taunt_speak` 是用户明确要求时的立即版，不检查宿主开关。
 `taunt_proactive` 在推送前先读宿主的「主动搭话」开关：关闭或不可用时只返回
 `sent=false`，不推送，避免和宿主自己的主动搭话策略打架。自动模式同样使用
 这个开关（见第 7 节）。
+
+为什么不总是 `respond`：宿主已经在自己的节奏里主动搭话，插件再 `respond` 就会
+多出一轮「主动消息」。`read` 把「说什么」交给插件、把「什么时候开口」留给宿主，
+职责边界和整个设计一致。
 
 ### 6.4 预览 / 语录库 / 状态
 

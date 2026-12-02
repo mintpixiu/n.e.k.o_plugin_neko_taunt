@@ -18,7 +18,7 @@ keywords = [
     "强度", "等级", "杂鱼等级", "力度",
     "neko_taunt", "taunt_now",
 ]
-version = "1.3.0"
+version = "1.4.0"
 entry = "plugin.plugins.neko_taunt:NekoTauntPlugin"
 
 [plugin.author]
@@ -89,6 +89,12 @@ auto_taunt_category = "auto"
 # and the plugin follows that switch's interval when the value above is 0.
 # This is the main integration point with the host's proactive chat.
 follow_host_proactive = true
+
+# How a proactive taunt reaches the host:
+#   join     -> ai_behavior="read": the line joins the context of N.E.K.O's own
+#               next proactive turn; no extra dialogue round is started.
+#   separate -> ai_behavior="respond": the taunt starts its own turn right now.
+proactive_delivery = "join"
 
 # Local clock quiet hours; overnight ranges are supported.  Empty = no quiet
 # hours.  Auto taunts never fire inside this range.

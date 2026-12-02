@@ -129,6 +129,25 @@
             "ko": "켜면 N.E.K.O의 선제 대화 스위치가 켜져 있을 때만 자동으로 놀립니다."
           }
         },
+        "proactive_delivery": {
+          "type": "string",
+          "title": "主动搭话投递方式",
+          "description": "join = 融进 N.E.K.O 自己那轮主动搭话，台词进上下文但不另起一轮；separate = 立刻单独说一句。",
+          "enum": ["join", "separate"],
+          "default": "join",
+          "x-title-i18n": {
+            "zh-CN": "主动搭话投递方式",
+            "en": "Proactive delivery",
+            "ja": "自発会話への渡し方",
+            "ko": "선제 대화 전달 방식"
+          },
+          "x-description-i18n": {
+            "zh-CN": "join = 融进 N.E.K.O 自己那轮主动搭话，台词进上下文但不另起一轮；separate = 立刻单独说一句。",
+            "en": "join = ride along with N.E.K.O's own proactive turn (no extra round); separate = speak a taunt turn immediately.",
+            "ja": "join = N.E.K.O 自身の自発会話に乗せる（別ターンを立てない）。separate = すぐ別ターンで言う。",
+            "ko": "join = N.E.K.O 자신의 선제 대화에 얹기(별도 턴 없음). separate = 즉시 따로 한 턴 말하기."
+          }
+        },
         "quiet_hours": {
           "type": "string",
           "title": "免打扰时段",

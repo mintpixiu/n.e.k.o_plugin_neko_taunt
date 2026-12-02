@@ -258,7 +258,10 @@ def test_no_requirements_or_vendor_or_external_network_dependencies() -> None:
 def test_tool_and_entry_result_contract() -> None:
     text = ENTRY.read_text(encoding="utf-8")
     assert "is_error" in text and "error" in text
-    assert "ai_behavior=\"respond\"" in text
+    # push_message keeps the documented shape; proactive taunts can either start
+    # their own turn ("respond") or join the host's next turn ("read").
+    assert "ai_behavior=" in text
+    assert '"respond"' in text and '"read"' in text
     assert "visibility=[]" in text
     assert "Ok(" in text and "Err(SdkError" in text
     # The bank itself must carry all four languages.

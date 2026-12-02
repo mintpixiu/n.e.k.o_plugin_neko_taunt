@@ -194,8 +194,10 @@ TAUNT_SPEAK_DESCRIPTION = (
 )
 
 TAUNT_PROACTIVE_DESCRIPTION = (
-    "按宿主「主动搭话」的开关状态说一句嘲讽：只有 N.E.K.O 的主动搭话开启时才推送，"
-    "关闭时安静返回 sent=false，不会打扰主人。适合让猫娘在主动搭话时顺便损一句；"
+    "按宿主「主动搭话」的开关状态递一句嘲讽：只有 N.E.K.O 的主动搭话开启时才生效，"
+    "关闭时安静返回 sent=false，不会打扰主人。默认（proactive_delivery=join）是"
+    "「融入」：台词进入上下文但**不另起一轮**，等 N.E.K.O 自己开口时自然说出来；"
+    "设成 separate 才会立刻单独说一句。"
     "如果主人明确要求「现在就骂我」，用 taunt_speak 或 taunt_now，不要用这个入口。"
 )
 
@@ -211,8 +213,8 @@ TAUNT_LIBRARY_DESCRIPTION = (
 
 TAUNT_STATUS_DESCRIPTION = (
     "查询嘲讽插件状态：默认语言、默认强度、自动嘲讽是否开启、是否跟随宿主主动搭话、"
-    "宿主主动搭话的开关/间隔、本次已自动嘲讽次数、语录总数和最近用过的台词 id。"
-    "不会推送消息。"
+    "主动搭话的投递方式（join 融入 / separate 单独）、宿主主动搭话的开关/模式/间隔、"
+    "本次已自动嘲讽次数、语录总数和最近用过的台词 id。不会推送消息。"
 )
 
 TAUNT_MODE_DESCRIPTION = (
@@ -398,6 +400,7 @@ class NekoTauntPlugin(NekoPluginBase):
         situation: str = "",
         auto: bool = False,
         proactive: bool = False,
+        join: bool = False,
         target_lanlan: str | None = None,
     ) -> tuple[bool, str]:
         prompt = lines.delivery_prompt(
@@ -413,15 +416,20 @@ class NekoTauntPlugin(NekoPluginBase):
             event_type = "auto_taunt"
         else:
             event_type = "taunt"
+        # "read" delivers the line into the host's next turn without starting
+        # one, so a proactive taunt rides along with N.E.K.O's own proactive
+        # chat instead of opening a second dialogue round.
+        behavior = "read" if join else "respond"
         result = self.push_message(
             visibility=[],
-            ai_behavior="respond",
+            ai_behavior=behavior,
             parts=[{"type": "text", "text": prompt}],
             source="neko_taunt",
             priority=5 if proactive else (4 if auto else 7),
             target_lanlan=target_lanlan or None,
             metadata={
                 "event_type": event_type,
+                "delivery": behavior,
                 "line_id": line.id,
                 "language": line.lang,
                 "category": line.category,
@@ -629,25 +637,35 @@ class NekoTauntPlugin(NekoPluginBase):
             self.logger.exception("[neko_taunt] taunt_proactive selection failed")
             return Err(SdkError(f"台词选择失败（{type(exc).__name__}）"))
         self._last_line_id = line.id
+        join = str(self._cfg.get("proactive_delivery", "join")) == "join"
         submitted, reason = self._push_line(
             line,
             situation=str(situation or "这是猫娘主动搭话时顺便说的一句。"),
             proactive=True,
+            join=join,
             target_lanlan=_lanlan_from_kwargs(kwargs),
         )
         if not submitted:
             return Err(SdkError(f"主动搭话没有送出去（{reason or 'transport unavailable'}）"))
+        delivery = "join" if join else "separate"
+        summary = (
+            f"已经把一句{lines.LANGUAGE_NAMES[line.lang]}的嘲讽交给猫娘，"
+            + (
+                "会在 N.E.K.O 下次主动搭话时自然说出来。"
+                if join
+                else "让她现在就单独说一句。"
+            )
+        )
         return Ok({
-            "summary": (
-                f"已经按 N.E.K.O 的主动搭话设置，让猫娘用{lines.LANGUAGE_NAMES[line.lang]}"
-                f"说：『{line.text}』。"
-            ),
+            "summary": summary,
             "line": line.text,
             "language": line.lang,
             "category": line.category,
             "intensity": line.intensity,
             "line_id": line.id,
             "sent": True,
+            "delivery": delivery,
+            "joined_host_turn": join,
             "host_proactive": host_state.as_dict(),
         })
 
@@ -766,6 +784,7 @@ class NekoTauntPlugin(NekoPluginBase):
                 f"{host_note}。"
             ),
             "config": dict(self._cfg),
+            "proactive_delivery": str(self._cfg.get("proactive_delivery", "join")),
             "counts": lines.counts(),
             "auto_count": auto_count,
             "auto_last_at": auto_last_at,
@@ -933,7 +952,11 @@ class NekoTauntPlugin(NekoPluginBase):
             category=category,
             situation="这是自动嘲讽：主人已经有一阵子没动静了。",
         )
-        submitted, reason = self._push_line(line, auto=True)
+        submitted, reason = self._push_line(
+            line,
+            auto=True,
+            join=str(self._cfg.get("proactive_delivery", "join")) == "join",
+        )
         if not submitted:
             with self._auto_lock:
                 self._auto_last_at = 0.0

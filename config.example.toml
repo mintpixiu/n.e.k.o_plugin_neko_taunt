@@ -36,6 +36,12 @@ auto_taunt_category = "auto"
 # plugin use its own timer independently of the host switch.
 follow_host_proactive = true
 
+# How a proactive taunt reaches the host.
+#   join     = ai_behavior "read": the line joins N.E.K.O's next own proactive
+#              turn; the plugin does not start an extra dialogue round.
+#   separate = ai_behavior "respond": the taunt starts its own turn right away.
+proactive_delivery = "join"
+
 # Local clock time.  Supports overnight ranges such as 23:00-08:00.
 # Set to "" to disable quiet hours.
 quiet_hours = "23:00-08:00"

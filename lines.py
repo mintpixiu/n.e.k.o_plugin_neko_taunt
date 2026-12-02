@@ -101,7 +101,14 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "include_romaji": True,
     "include_translation": True,
     "follow_host_proactive": True,
+    "proactive_delivery": "join",
 }
+
+# How a proactive taunt reaches the host:
+#   join     -> ai_behavior="read": the line enters the context of the host's
+#               own next proactive turn instead of starting a new one.
+#   separate -> ai_behavior="respond": the taunt starts its own turn right now.
+PROACTIVE_DELIVERIES: tuple[str, ...] = ("join", "separate")
 
 # ---------------------------------------------------------------------------
 # Data model
@@ -964,6 +971,20 @@ def _as_bool(value: Any, default: bool) -> bool:
     return default
 
 
+def normalize_delivery(value: Any, default: str = "join") -> str:
+    """Map config input to ``join`` or ``separate``."""
+
+    raw = str(value or "").strip().lower()
+    aliases = {
+        "join": "join", "merged": "join", "merge": "join", "read": "join",
+        "融入": "join", "跟随": "join", "一起": "join",
+        "separate": "separate", "respond": "separate", "own": "separate",
+        "separate_turn": "separate", "单独": "separate", "另起": "separate",
+    }
+    fallback = default if default in PROACTIVE_DELIVERIES else "join"
+    return aliases.get(raw, fallback)
+
+
 def normalize_config(raw: Any) -> dict[str, Any]:
     data = raw if isinstance(raw, Mapping) else {}
     return {
@@ -981,6 +1002,7 @@ def normalize_config(raw: Any) -> dict[str, Any]:
         "include_romaji": _as_bool(data.get("include_romaji", True), True),
         "include_translation": _as_bool(data.get("include_translation", True), True),
         "follow_host_proactive": _as_bool(data.get("follow_host_proactive", True), True),
+        "proactive_delivery": normalize_delivery(data.get("proactive_delivery", "join"), "join"),
     }
 
 
