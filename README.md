@@ -2,7 +2,7 @@
 
 > 「猫娘还没到？没关系，杂鱼♡ 我可以先骂着等你。」
 
-给 [N.E.K.O](https://github.com/Project-N-E-K-O/N.E.K.O) 的猫娘加一整柜**中 / 日 / 英 / 韩**嘲讽台词。以日语雌小鬼（メスガキ）台词为主：`ざぁこ♡`、`杂鱼♡`、`zako♡`、`자코♡`。
+给 [N.E.K.O](https://github.com/Project-N-E-K-O/N.E.K.O) 的猫娘加一整柜**12 种语言**的嘲讽台词：中 / 日 / 英 / 韩 / 繁中 / 西 / 法 / 德 / 俄 / 泰 / 越 / 印尼。以日语雌小鬼（メスガキ）台词为主：`ざぁこ♡`、`杂鱼♡`、`zako♡`、`자코♡`。
 
 不是让模型自由发挥，而是把**手写的、可审计的台词**递给她：她会保留自己的称呼和语气，把指定那一句说出来。台词库 **361 句、12 种语言、5 个强度档位**；日语 **127 句**是绝对主力，7 个情绪 × 5 个档位**每格至少 3 句、没有空格**，其余 11 种语言也覆盖同样的分类和档位。
 
@@ -14,7 +14,10 @@
 - 不读聊天、不读屏幕、不写文件
 - 市场状态：`1.0.2` 已上架。市场插件 id `158`，stable 最新版 `1.0.2`，
   `verification_status: passed`；页面 <https://market.project-neko.cn/#/plugin/158>
-  （`1.5.0`：控制面板增加语言/混合语言下拉，尚未发布）
+- GitHub 最新 Release：**`v1.5.0`** — <https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.5.0>
+  （由官方 Release workflow 构建，资产 `neko_taunt.neko-plugin` 99,781 bytes /
+  sha256 `1b921d329636daee7d8bc292fecf84b274e767e1889059bc448de585731ebd21`）
+- 市场还没跟上 GitHub：Market 上仍是 `1.0.2`，`1.1.0`–`1.5.0` 只在 GitHub Release
 
 ---
 
@@ -60,15 +63,27 @@
 
 ## 安装
 
-### 从插件市场（推荐）
+### 从 GitHub Release（最新版）
+
+1. 打开 <https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/latest>。
+2. 下载资产里的 **`neko_taunt.neko-plugin`**（v1.5.0 是 99,781 bytes）。
+3. **插件管理 → 导入**，选中该文件，确认升级。
+4. 启用插件 → 打开「杂鱼等级」面板。
+
+> Release 里的包由官方 `plugin-market-release.yml` 构建，自带 `plugin.meta.json`
+> 和 `market-evidence.json`；文件比本地手打的大几 KB 是正常的。
+
+### 从插件市场
 
 1. 打开 **N.E.K.O → 插件管理 → 插件市场**，搜索「猫娘嘲讽」或「杂鱼」。
 2. 安装后启用「猫娘嘲讽·杂鱼」。
 3. 首次安装如果宿主询问自动启动，按你的习惯选择；插件默认**不会**主动开骂。
 
-### 从 `.neko-plugin` 包
+> 市场目前还是 `1.0.2`（没有控制面板和 12 语言），想要最新版请用上面的 Release。
 
-1. **插件管理 → 导入**，选择 `neko_taunt.neko-plugin`。
+### 从本地 `.neko-plugin` 包
+
+1. **插件管理 → 导入**，选择你手上的 `neko_taunt-<版本>.neko-plugin`。
 2. 启用插件。
 3. 对猫娘说「骂我一句」测试。
 
@@ -89,7 +104,7 @@
 - 「猫娘还没到，说点什么」
 - 「我游戏输了，嘲讽我」
 - 「来点雌小鬼台词」
-- 「四种语言各来一句」
+- 「每种语言各来一句」/「随机换着语言骂我」
 - 「先预览一句，别真的说」
 - 「给我看看都有什么台词」
 - 「主动搭话的时候顺便骂我一句」
@@ -103,7 +118,7 @@
 |---|---|---|
 | `taunt_now` | 取一句给当前对话说（Agent 路由 / 工具） | 否 |
 | `taunt_speak` | 让猫娘单独起一轮主动嘲讽（插件中心按钮） | 是 |
-| `taunt_proactive` | 按宿主「主动搭话」开关决定是否推送；关闭时安静返回 | 仅宿主开启时 |
+| `taunt_proactive` | 按宿主「主动搭话」开关与 `proactive_delivery` 递一句；默认融入宿主那轮，关闭时安静返回 | 仅宿主开启时 |
 | `taunt_preview` | 预览一句 + 同分类例子 | 否 |
 | `taunt_library` | 语录库统计与示例 | 否 |
 | `taunt_status` | 配置、计数、最近用过的 id | 否 |
@@ -223,26 +238,48 @@
 ## 开发与验证
 
 ```bash
-# 纯逻辑测试（Linux CI 可跑，无宿主）
+# 纯逻辑测试（Linux CI 可跑，无宿主）—— 当前基线 52 passed
 python -m pytest -q
 
-# ruff（与市场 Verify 相同的规则集）
+# ruff（与市场 Verify 相同的规则集，CI 用 0.12.4）
 python -m ruff check .
 
 # 官方发布检查（在 N.E.K.O 源码根目录）
 uv run neko-plugin check -r --market-release neko_taunt
 ```
 
+> 本机没有宿主 SDK 时，pytest 需要一个只读的 `plugin.sdk` 桩（仓库里**不包含**它），
+> 做法见工作区的 `_notes/sdkstub`；CI 里则是把插件放进 N.E.K.O 源码树运行。
+> `ui/panel.tsx` 的 TypeScript 检查也不在 CI 里，需要宿主的 `check-hosted-tsx` 或等价 tsc 配置。
+
 测试覆盖：
 
 - 361 句的 id 唯一性、语言/分类/强度合法性、日语罗马音、中文释义；
+- **日语 7 分类 × 5 档每格 ≥3 句**（`test_japanese_bank_fills_every_mood_and_level`）；
+- 12 种语言都覆盖 7 分类和 1–5 全部档位；
 - 选择器尊重语言/分类/强度、避免连续重复、`mix` 的日语占比、异常输入不崩；
-- 12 种语言的情境关键词推断；
+- 12 种语言别名与情境关键词推断；
 - 跨午夜免打扰；
 - 提示包含台词、释义、语气、`{MASTER_NAME}` 和边界规则；
 - 清单、i18n 键集、配置 schema 键集、入口全 async、无网络依赖；
+- 主动搭话：`join → ai_behavior="read"`、`separate → "respond"`、`taunt_speak` 永远 respond、宿主关着不推送；
 - 控制面板：`[[plugin.ui.panel]]` 与 `@ui.context` 对齐、`ui/panel.tsx` 只 import 宿主 UI 包、
   没有裸 `api.` 调用、四语面板文案齐全、面板预览不消耗选择器的去重历史。
+
+---
+
+## 更新日志
+
+| 版本 | 内容 |
+|---|---|
+| `1.0.2` | 市场 stable：146 句四语台词、主动搭话跟随、Release attestation |
+| `1.1.0` | 新增「杂鱼等级」控制面板（Hosted UI `ui/panel.tsx`） |
+| `1.2.0` | 语言扩到 **12 种**、强度扩到 **1–5 档**，全库 318 句 |
+| `1.3.0` | 日语扩到 **127 句**，7 分类 × 5 档每格 ≥3 句（全库 361 句） |
+| `1.4.0` | 主动嘲讽改为 **join**（`ai_behavior="read"`），跟着宿主主动搭话那一轮说，不再另起一轮 |
+| `1.5.0` | 控制面板新增**语言下拉**（12 种语言 + 混合语言）、`taunt_set_language` 入口 |
+
+完整发布记录（含 tag、包大小、sha256、Release 链接）见 [`PUBLISHING.md`](PUBLISHING.md)。
 
 ---
 
@@ -260,16 +297,18 @@ uv run neko-plugin check -r --market-release neko_taunt
 
 ```text
 neko_taunt/
-├── plugin.toml              # 插件身份、SDK 约束、默认配置
-├── __init__.py              # SDK facade：入口、LLM 工具、生命周期、定时器
+├── plugin.toml              # 插件身份、SDK 约束、面板声明、默认配置
+├── __init__.py              # SDK facade：9 个入口、LLM 工具、面板 context、定时器
 ├── lines.py                 # 361 句台词（12 语言 / 5 档，日语 127）+ 选择器
+├── host_proactive.py        # 只读宿主主动搭话开关（loopback GET + 30s 缓存）
 ├── config.example.toml      # 运行配置模板
 ├── config.schema.json       # 配置面板字段（四语说明）
 ├── i18n/                    # zh-CN / en / ja / ko
-├── ui/panel.tsx             # 控制面板（杂鱼等级 Hosted UI）
+├── ui/panel.tsx             # 控制面板（杂鱼等级 + 语言，Hosted UI）
 ├── docs/guide.md            # 插件内使用指南
 ├── profiles/default.toml    # 分发 profile
-├── tests/                   # 纯 stdlib 契约测试 + 选择器测试
+├── tests/                   # 纯 stdlib 契约测试 + 选择器/面板测试
+├── README.md / DESIGN.md / PUBLISHING.md
 └── .github/workflows/       # 官方受管 Verify / Release 模板
 ```
 
