@@ -561,11 +561,20 @@ class NekoTauntPlugin(NekoPluginBase):
         # `mix` resolve to Japanese here (that is also the bank's centre).
         configured = str(self._cfg.get("default_language", "ja"))
         chosen = configured if configured in (*lines.LANGUAGES, "mix") else "ja"
-        language = chosen if chosen in lines.LANGUAGES else "ja"
-        samples = [
-            lines.as_payload(line)
-            for line in lines.sample_lines(level, language=language)
-        ]
+        if chosen == "mix":
+            language = "mix"
+            mixed = lines.sample_mixed(level, count=2)
+            samples = [lines.as_payload(item) for item in mixed]
+            language_name = "混合语言"
+            language_native = "Mix"
+        else:
+            language = chosen
+            samples = [
+                lines.as_payload(line)
+                for line in lines.sample_lines(level, language=language)
+            ]
+            language_name = lines.LANGUAGE_NAMES.get(language, language)
+            language_native = lines.LANGUAGE_NATIVE_NAMES.get(language, language)
         library = lines.counts()
         return {
             "intensity": level,
@@ -575,8 +584,8 @@ class NekoTauntPlugin(NekoPluginBase):
             "default_language": chosen,
             "languages": list(lines.language_options()),
             "language": language,
-            "language_name": lines.LANGUAGE_NAMES.get(language, language),
-            "language_native": lines.LANGUAGE_NATIVE_NAMES.get(language, language),
+            "language_name": language_name,
+            "language_native": language_native,
             "sample": samples[0] if samples else None,
             "samples": samples,
             "library_total": library["total"],

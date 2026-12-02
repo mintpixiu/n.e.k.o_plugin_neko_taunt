@@ -1236,24 +1236,29 @@ class TauntSelector:
         count: int = 2,
         default_language: str = "ja",
     ) -> list[TauntLine]:
-        """Pick ``count`` lines from *different* languages for the mix mode."""
+        """Pick ``count`` lines from different languages for the mix mode.
+
+        Languages are drawn *uniformly* and shuffled, so the mix is not
+        Japanese-first: the first line is any of the twelve languages with the
+        same probability, and each delivery uses a different country's line.
+        """
 
         wanted = max(2, min(3, int(count)))
+        languages = list(LANGUAGES)
+        self._rng.shuffle(languages)
         chosen: list[TauntLine] = []
-        used: set[str] = set()
-        for _ in range(wanted * 6):
+        for code in languages:
             if len(chosen) >= wanted:
                 break
             candidate = self.select(
-                language="mix",
+                language=code,
                 category=category,
                 intensity=intensity,
                 situation=situation,
                 default_language=default_language,
             )
-            if candidate.lang in used:
+            if candidate.lang != code:
                 continue
-            used.add(candidate.lang)
             chosen.append(candidate)
         return chosen
 
@@ -1411,6 +1416,33 @@ def sample_lines(
     # then quieter lines so level 3 still shows something on a thin bank.
     lower.sort(key=lambda line: line.intensity, reverse=True)
     return (exact + lower)[:wanted]
+
+
+def sample_mixed(
+    intensity: Any,
+    *,
+    count: int = 2,
+) -> list[TauntLine]:
+    """Deterministic multi-language preview for the control panel.
+
+    Rotates the starting language with the level so the panel shows a real
+    mixed sample instead of always Japanese, while staying stable enough to
+    render the same preview on every refresh.
+    """
+
+    level = clamp_intensity(intensity, 2)
+    wanted = max(2, min(3, int(count)))
+    ordered = list(LANGUAGES)
+    start = level % len(ordered)
+    rotated = ordered[start:] + ordered[:start]
+    picked: list[TauntLine] = []
+    for code in rotated:
+        if len(picked) >= wanted:
+            break
+        candidates = sample_lines(level, language=code, limit=1)
+        if candidates:
+            picked.append(candidates[0])
+    return picked
 
 
 def delivery_prompt(

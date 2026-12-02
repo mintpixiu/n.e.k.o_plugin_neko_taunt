@@ -217,6 +217,28 @@ def test_mix_returns_lines_from_different_languages() -> None:
     assert len({line.lang for line in trio}) == 3, [line.id for line in trio]
 
 
+def test_mix_does_not_always_start_with_japanese() -> None:
+    """The first line of a mixed delivery is uniform across the 12 languages."""
+
+    selector = lines.TauntSelector(rng=random.Random(23))
+    first_langs = [selector.select_mixed(intensity=3, count=2)[0].lang for _ in range(240)]
+    counts: dict[str, int] = {}
+    for code in first_langs:
+        counts[code] = counts.get(code, 0) + 1
+    assert len(counts) >= 9, counts
+    # Japanese used to be weighted at 0.35; uniform should be far below that.
+    assert counts.get("ja", 0) < len(first_langs) * 0.30, counts
+
+
+def test_sample_mixed_is_deterministic_and_multi_language() -> None:
+    first = [(line.lang, line.id) for line in lines.sample_mixed(3)]
+    second = [(line.lang, line.id) for line in lines.sample_mixed(3)]
+    assert first == second
+    assert len({line.lang for line in lines.sample_mixed(3)}) == 2
+    # Different levels rotate the preview language instead of always Japanese.
+    assert lines.sample_mixed(1)[0].lang != lines.sample_mixed(2)[0].lang
+
+
 def test_delivery_prompt_hard_enforces_the_language() -> None:
     line = next(item for item in lines.LINES if item.id == "ko-zako-01")
     prompt = lines.delivery_prompt(line)
