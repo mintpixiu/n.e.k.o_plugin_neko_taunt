@@ -206,8 +206,8 @@ TAUNT_TOOL_DESCRIPTION = (
     "「用日语嘲讽我」「猫娘还没到，说点什么」；或者主人刚输了/失误了/等太久，"
     "你想主动逗他一句。\n\n"
     "参数：\n"
-    "  language: auto（按配置，默认日语）/ 具体语言代码 / mix。\n"
-    "  category: auto，或 zako / clumsy / slow / lose / idle / clingy / praise。\n"
+    "  language: auto（按配置，默认日语）/ 具体语言代码 / mix。"
+    "主人没明确要求换语言时传 auto，不要随手传 mix（mix 会一次说两种国家的台词）。\n"    "  category: auto，或 zako / clumsy / slow / lose / idle / clingy / praise。\n"
     "  intensity: 1 轻 / 2 标准 / 3 更欠揍 / 4 更毒舌 / 5 极限玩闹；不传用配置默认值。\n"
     "  situation: 主人刚发生的事，例如「游戏输了」「等你等太久」。\n\n"
     "返回的 line 要原样说出来（最多加一个语气词），不要改成安慰、不要解释台词。"
@@ -317,6 +317,7 @@ class NekoTauntPlugin(NekoPluginBase):
         self._auto_last_at = time.time()
         self._auto_count = 0
         self._last_line_id = ""
+        self._last_delivery: Dict[str, Any] = {}
         self._started_at = time.time()
         # Guards the panel write -> config_change reload race: the host can
         # hand back the pre-write dump, which silently reverted a freshly
@@ -523,7 +524,18 @@ class NekoTauntPlugin(NekoPluginBase):
             include_translation=include_translation,
             extra=extra,
         )
+        self._record_delivery(bundle)
         return data
+
+    def _record_delivery(self, bundle: Sequence[lines.TauntLine]) -> None:
+        """Remember exactly what was handed to the host (visible in status)."""
+
+        self._last_delivery = {
+            "line_ids": [item.id for item in bundle],
+            "languages": [item.lang for item in bundle],
+            "texts": [item.text for item in bundle],
+            "count": len(bundle),
+        }
 
     def _push_line(
         self,
@@ -554,6 +566,7 @@ class NekoTauntPlugin(NekoPluginBase):
         # one, so a proactive taunt rides along with N.E.K.O's own proactive
         # chat instead of opening a second dialogue round.
         behavior = "read" if join else "respond"
+        self._record_delivery(bundle)
         result = self.push_message(
             visibility=[],
             ai_behavior=behavior,
@@ -962,6 +975,7 @@ class NekoTauntPlugin(NekoPluginBase):
             "host_proactive": host_state.as_dict(),
             "started_at": self._started_at,
             "last_line_id": self._last_line_id,
+            "last_delivery": dict(self._last_delivery),
             "recent_line_ids": list(self._selector.recent_ids),
         }
         return Ok(data)

@@ -246,6 +246,9 @@ def test_delivery_prompt_hard_enforces_the_language() -> None:
     assert "韩语" in prompt
     assert line.text in prompt
     assert "不要翻译" in prompt
+    # No Japanese/Chinese preamble allowed before the chosen language.
+    assert "不要先用日语" in prompt
+    assert "第一句就直接用韩语" in prompt
 
 
 def test_mixed_delivery_prompt_lists_every_language() -> None:

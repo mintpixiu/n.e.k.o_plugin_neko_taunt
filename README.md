@@ -7,16 +7,16 @@
 不是让模型自由发挥，而是把**手写的、可审计的台词**递给她：她会保留自己的称呼和语气，把指定那一句说出来。台词库 **361 句、12 种语言、5 个强度档位**；日语 **127 句**是绝对主力，7 个情绪 × 5 个档位**每格至少 3 句、没有空格**，其余 11 种语言也覆盖同样的分类和档位。
 
 - 插件 ID：`neko_taunt`
-- 版本：`1.7.0`
+- 版本：`1.7.1`
 - 类型：普通 Plugin（Python，独立进程）
 - 依赖：无（只用标准库 + N.E.K.O 插件 SDK）
 - 联网：**没有外部网络**；只对 `127.0.0.1:48911` 发一个只读 GET，读取宿主自己的「主动搭话」开关
 - 不读聊天、不读屏幕、不写文件
 - 市场状态：`1.0.2` 已上架。市场插件 id `158`，stable 最新版 `1.0.2`，
   `verification_status: passed`；页面 <https://market.project-neko.cn/#/plugin/158>
-- GitHub 最新 Release：**`v1.7.0`** — <https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/latest>
+- GitHub 最新 Release：**`v1.7.1`** — <https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/latest>
   （由官方 Release workflow 构建，资产 `neko_taunt.neko-plugin`，具体大小与 sha256 见 Release 页面）
-- 市场还没跟上 GitHub：Market 上仍是 `1.0.2`，`1.1.0`–`1.7.0` 只在 GitHub Release
+- 市场还没跟上 GitHub：Market 上仍是 `1.0.2`，`1.1.0`–`1.7.1` 只在 GitHub Release
 
 ---
 
@@ -284,6 +284,7 @@ uv run neko-plugin check -r --market-release neko_taunt
 | `1.6.0` | **修复语言选错**：选韩语不会再掉回日语（回退阶梯锁死在该语言）；**混合语言改为真正的多语言输出**（一次两句、两种语言）；提示里加硬性语言要求 |
 | `1.6.1` | 混合语言改为**均匀随机**：不再固定「日语打头」，12 种语言等概率，顺序也随机；面板预览同样按等级轮换语言 |
 | `1.7.0` | 新增**每次说几句**（1–5，面板数字输入 + `taunt_set_count`）：指定语言重复该语言、混合语言每句一个国家；**主动搭话 / 自动嘲讽同样按这个数量输出** |
+| `1.7.1` | 提示词加硬约束：**第一句就必须用所选语言开口，禁止日语/中文开场白**；`taunt_status` 新增 `last_delivery`（记录实际递出去的 line id / 语言 / 原文），方便确认是插件选错还是模型自己加话 |
 
 完整发布记录（含 tag、包大小、sha256、Release 链接）见 [`PUBLISHING.md`](PUBLISHING.md)。
 

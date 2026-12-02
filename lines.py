@@ -1579,6 +1579,7 @@ def delivery_prompt(
         parts.append(
             f"语言要求：这句是{language_name}，必须原样说出来；"
             "不要翻译成中文、日语或其他语言，也不要替换成别的句子。"
+            f"第一句就直接用{language_name}开口，不要先用日语、中文或任何其他语言铺垫、解释、念开场白。"
         )
         if situation.strip():
             parts.append(f"可以自然地带一句当前情境：{situation.strip()[:120]}")
@@ -1604,11 +1605,13 @@ def delivery_prompt(
     if len(languages) == 1:
         parts.append(
             "语言要求：这几句都用同一种语言说出来，不要中途换成别的语言，也不要跳过任何一句。"
+            "第一句就直接用这种语言开口，不要先用日语、中文或任何其他语言铺垫。"
         )
     else:
         parts.append(
             "语言要求：每一句都要用该语言本来的写法说出来，不要把这几种语言"
             "统一翻译成日语或中文，也不要跳过其中任何一种。"
+            "第一句就按序号 1 的语言开口，不要额外加日语、中文或其他语言的开场白。"
         )
     if situation.strip():
         parts.append(f"可以自然地带一句当前情境：{situation.strip()[:120]}")
