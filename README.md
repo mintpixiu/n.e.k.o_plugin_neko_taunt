@@ -7,17 +7,16 @@
 不是让模型自由发挥，而是把**手写的、可审计的台词**递给她：她会保留自己的称呼和语气，把指定那一句说出来。台词库 **361 句、12 种语言、5 个强度档位**；日语 **127 句**是绝对主力，7 个情绪 × 5 个档位**每格至少 3 句、没有空格**，其余 11 种语言也覆盖同样的分类和档位。
 
 - 插件 ID：`neko_taunt`
-- 版本：`1.5.0`
+- 版本：`1.5.1`
 - 类型：普通 Plugin（Python，独立进程）
 - 依赖：无（只用标准库 + N.E.K.O 插件 SDK）
 - 联网：**没有外部网络**；只对 `127.0.0.1:48911` 发一个只读 GET，读取宿主自己的「主动搭话」开关
 - 不读聊天、不读屏幕、不写文件
 - 市场状态：`1.0.2` 已上架。市场插件 id `158`，stable 最新版 `1.0.2`，
   `verification_status: passed`；页面 <https://market.project-neko.cn/#/plugin/158>
-- GitHub 最新 Release：**`v1.5.0`** — <https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.5.0>
-  （由官方 Release workflow 构建，资产 `neko_taunt.neko-plugin` 99,781 bytes /
-  sha256 `1b921d329636daee7d8bc292fecf84b274e767e1889059bc448de585731ebd21`）
-- 市场还没跟上 GitHub：Market 上仍是 `1.0.2`，`1.1.0`–`1.5.0` 只在 GitHub Release
+- GitHub 最新 Release：**`v1.5.1`** — <https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/latest>
+  （由官方 Release workflow 构建，资产 `neko_taunt.neko-plugin`，具体大小与 sha256 见 Release 页面）
+- 市场还没跟上 GitHub：Market 上仍是 `1.0.2`，`1.1.0`–`1.5.1` 只在 GitHub Release
 
 ---
 
@@ -66,7 +65,7 @@
 ### 从 GitHub Release（最新版）
 
 1. 打开 <https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/latest>。
-2. 下载资产里的 **`neko_taunt.neko-plugin`**（v1.5.0 是 99,781 bytes）。
+2. 下载资产里的 **`neko_taunt.neko-plugin`**（大小以 Release 页面为准，约 100 KB）。
 3. **插件管理 → 导入**，选中该文件，确认升级。
 4. 启用插件 → 打开「杂鱼等级」面板。
 
@@ -278,6 +277,7 @@ uv run neko-plugin check -r --market-release neko_taunt
 | `1.3.0` | 日语扩到 **127 句**，7 分类 × 5 档每格 ≥3 句（全库 361 句） |
 | `1.4.0` | 主动嘲讽改为 **join**（`ai_behavior="read"`），跟着宿主主动搭话那一轮说，不再另起一轮 |
 | `1.5.0` | 控制面板新增**语言下拉**（12 种语言 + 混合语言）、`taunt_set_language` 入口 |
+| `1.5.1` | 文档补丁：README 全面刷新（Release 安装路径、更新日志、目录树、验证说明），PUBLISHING 记录发布证据 |
 
 完整发布记录（含 tag、包大小、sha256、Release 链接）见 [`PUBLISHING.md`](PUBLISHING.md)。
 
