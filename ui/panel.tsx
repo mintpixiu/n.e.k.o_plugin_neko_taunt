@@ -3,14 +3,15 @@ import {
   Card,
   NumberInput,
   Page,
-  Progress,
   RefreshButton,
-  SegmentedControl,
   Select,
+  Slider,
   Stack,
   StatusBadge,
   Text,
   Tip,
+  useDebouncedState,
+  useEffect,
   useLocalState,
   useToast,
 } from "@neko/plugin-ui"
@@ -86,7 +87,7 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
   const samples: SampleLine[] = Array.isArray(state.samples) ? state.samples : []
   const current = typeof state.intensity === "number" ? state.intensity : 2
   const maxLevel =
-    typeof state.max_intensity === "number" && state.max_intensity > 0 ? state.max_intensity : 3
+    typeof state.max_intensity === "number" && state.max_intensity > 0 ? state.max_intensity : 5
   const [sampleIndex, setSampleIndex] = useLocalState<number>("tauntSampleIndex", 0)
   const [busyLevel, setBusyLevel] = useLocalState<number>("tauntBusyLevel", 0)
   const [busyLanguage, setBusyLanguage] = useLocalState<boolean>("tauntBusyLanguage", false)
@@ -97,8 +98,6 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
   const setCount = actions.find((action) => action.id === "taunt_set_count")
   const index = samples.length > 0 ? sampleIndex % samples.length : 0
   const sample = samples.length > 0 ? samples[index] : state.sample || null
-  const percent = Math.round((current / maxLevel) * 100)
-
   const currentCount = typeof state.taunt_count === "number" && state.taunt_count > 0 ? state.taunt_count : 1
   const maxCount = typeof state.max_count === "number" && state.max_count > 1 ? state.max_count : 5
   const [countDraft, setCountDraft] = useLocalState<number>("tauntCountDraft", currentCount)
@@ -122,10 +121,16 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
       ? state.language_native + " · " + state.language_name
       : state.language_native || state.language_name || currentLanguage
 
-  const levelOptions = Array.from({ length: maxLevel }, (_, index) => index + 1).map((level) => ({
-    value: level,
-    label: t("panel.level." + level, { defaultValue: LEVEL_FALLBACK[level] }),
-  }))
+  // The intensity is a draggable slider: the thumb moves instantly, the value
+  // is committed once the drag settles, so one drag does not fire 5 actions.
+  const [levelDraft, setLevelDraft, debouncedLevel] = useDebouncedState<number>(current, 400)
+  const shownLevel = Math.max(1, Math.min(maxLevel, levelDraft || current))
+
+  useEffect(() => {
+    const wanted = Math.max(1, Math.min(maxLevel, Math.round(Number(debouncedLevel) || current)))
+    if (wanted === current) return
+    void applyLevel(wanted)
+  }, [debouncedLevel])
 
   async function applyLevel(next: number) {
     const level = Number(next)
@@ -197,23 +202,32 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
       <Stack gap={12}>
         <Card title={t("panel.levelCard", { defaultValue: "强度" })}>
           <Stack gap={10}>
-            <SegmentedControl
-              value={current}
-              options={levelOptions}
+            <Slider
+              value={shownLevel}
+              min={1}
+              max={maxLevel}
+              step={1}
+              showValue
               disabled={busyLevel !== 0 || !setLevel}
               onChange={(value) => {
-                void applyLevel(Number(value))
+                const next = Math.max(1, Math.min(maxLevel, Math.round(Number(value) || 1)))
+                setLevelDraft(next)
               }}
             />
-            <Progress label={t("panel.strength", { defaultValue: "强度" })} value={percent} />
             <Stack gap={4}>
               <StatusBadge
                 tone="primary"
-                label={current + " · " + t("panel.level." + current, { defaultValue: "" })}
+                label={
+                  shownLevel +
+                  " · " +
+                  t("panel.level." + shownLevel, {
+                    defaultValue: LEVEL_FALLBACK[shownLevel] || "",
+                  })
+                }
               />
               <Text>
-                {t("panel.level." + current + ".hint", {
-                  defaultValue: LEVEL_HINT_FALLBACK[current] || "",
+                {t("panel.level." + shownLevel + ".hint", {
+                  defaultValue: LEVEL_HINT_FALLBACK[shownLevel] || "",
                 })}
               </Text>
             </Stack>

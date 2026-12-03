@@ -211,6 +211,9 @@ def test_panel_tsx_respects_the_hosted_runtime_rules() -> None:
         "import(",
     ):
         assert banned not in source, f"hosted TSX must not use {banned}"
+    # The intensity control must stay a draggable slider (not fixed buttons).
+    assert "Slider" in source
+    assert "SegmentedControl" not in source
     # Only the host UI kit may be imported (plus relative files, which we do not use).
     for specifier in re.findall(r'from\s+"([^"]+)"', source):
         assert specifier == "@neko/plugin-ui", specifier
