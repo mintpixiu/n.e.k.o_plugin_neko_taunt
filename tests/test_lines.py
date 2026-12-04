@@ -264,7 +264,8 @@ def test_mixed_delivery_prompt_lists_every_language() -> None:
 def test_bundle_count_is_configurable_and_keeps_the_language() -> None:
     assert lines.clamp_count(0) == 1
     assert lines.clamp_count(3) == 3
-    assert lines.clamp_count(99) == 30
+    assert lines.clamp_count(99) == 99
+    assert lines.clamp_count(100000) == 1000
     assert lines.clamp_count("2") == 2
     assert lines.clamp_count(None) == 1
 
@@ -274,6 +275,11 @@ def test_bundle_count_is_configurable_and_keeps_the_language() -> None:
         assert len(bundle) == count, (count, len(bundle))
         assert all(line.lang == "ko" for line in bundle)
         assert len({line.id for line in bundle}) == len(bundle), "duplicate lines"
+
+    # Unlimited request: use every Korean line, then wrap around.
+    wrapped = selector.select_bundle(language="ko", count=60, intensity=3)
+    assert len(wrapped) == 60, len(wrapped)
+    assert all(line.lang == "ko" for line in wrapped)
 
     mixed = selector.select_bundle(language="mix", count=4, intensity=3)
     assert len(mixed) == 4

@@ -977,7 +977,7 @@ def clamp_count(value: Any, default: int = 1) -> int:
         number = int(value)
     except (TypeError, ValueError):
         number = int(default)
-    return max(1, min(30, number))
+    return max(1, min(1000, number))
 
 
 def _as_bool(value: Any, default: bool) -> bool:
@@ -1269,7 +1269,7 @@ class TauntSelector:
         same probability, and each delivery uses a different country's line.
         """
 
-        wanted = max(1, min(30, int(count)))
+        wanted = max(1, min(1000, int(count)))
         languages = list(LANGUAGES)
         self._rng.shuffle(languages)
         chosen: list[TauntLine] = []
@@ -1304,6 +1304,10 @@ class TauntSelector:
                 continue
             seen.add(candidate.id)
             chosen.append(candidate)
+
+        # Unlimited request: once every unique line is used, cycle the bank.
+        while len(chosen) < wanted:
+            chosen.append(self._rng.choice(LINES))
         return chosen
 
     def select_bundle(
@@ -1323,7 +1327,7 @@ class TauntSelector:
         another country.
         """
 
-        wanted = max(1, min(30, int(count)))
+        wanted = max(1, min(1000, int(count)))
         requested = normalize_language(language, default_language)
         if requested == "mix":
             # "Mixed" only makes sense with at least two countries.
@@ -1383,6 +1387,10 @@ class TauntSelector:
                     default_language=default_language,
                 )
             )
+        # Unlimited request: the language bank is finite, so wrap around.
+        pool = [line for line in LINES if line.lang == requested] or list(LINES)
+        while len(picked) < wanted:
+            picked.append(self._rng.choice(pool))
         return picked
 
     def select_many(self, count: int, **kwargs: Any) -> list[TauntLine]:
@@ -1575,7 +1583,7 @@ def strength_clause(strength: Any) -> str:
     if value >= 100:
         return (
             "输出强度：100%（拉满！把嘲讽的语气、尾音和欠揍程度开到最大，"
-            "但依然只是玩闹，不得越界）"
+            "双倍输出，但依然只是玩闹，不得越界）"
         )
     if value >= 70:
         return f"输出强度：{value}%（用力一点，语气更欠揍、更得意）"

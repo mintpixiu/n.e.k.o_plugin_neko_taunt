@@ -173,6 +173,7 @@ def test_locale_files_are_complete_and_consistent() -> None:
                     "panel.multiEnabled", "panel.multiDisabled",
                     "panel.multiNeeded", "panel.oneLine",
                     "panel.strengthLabel", "panel.strengthHint",
+                    "panel.strengthDouble",
                     "panel.strengthMaxHint", "panel.strengthMax.1",
                     "panel.strengthMax.2", "panel.strengthMax.3"):
             assert data[key].strip(), (locale, key)
@@ -227,6 +228,10 @@ def test_panel_tsx_respects_the_hosted_runtime_rules() -> None:
     assert "taunt_set_strength" in source
     assert "MAX_LABELS" in source
     assert "setInterval(" in source
+    # Lightning icon + a real 2x effect at 100%, and an (almost) unlimited count.
+    assert "⚡" in source
+    assert "×2" in source
+    assert "1000" in source
     # The multi-line switch must stay clickable even if props.actions is empty:
     # it flips optimistically and only reverts when the backend call fails.
     assert "Switch" in source

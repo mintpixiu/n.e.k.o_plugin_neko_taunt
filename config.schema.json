@@ -87,9 +87,9 @@
         "taunt_count": {
           "type": "integer",
           "title": "每次说几句",
-          "description": "1-30 句。指定语言时这几句都是同一语言；混合语言时每句来自不同国家。",
+          "description": "1-1000 句（随便填）。指定语言时这几句都是同一语言；混合语言时每句来自不同国家。",
           "minimum": 1,
-          "maximum": 30,
+          "maximum": 1000,
           "default": 1,
           "x-title-i18n": {
             "zh-CN": "每次说几句",
@@ -98,10 +98,10 @@
             "ko": "한 번에 말할 문장 수"
           },
           "x-description-i18n": {
-            "zh-CN": "1-30 句。指定语言时这几句都是同一语言；混合语言时每句来自不同国家。",
-            "en": "1-30 lines. A concrete language repeats that language; mix uses a different country per line.",
-            "ja": "1〜30句。言語指定時は同じ言語、ミックス時は1句ごとに別の国です。",
-            "ko": "1~30문장. 언어 지정 시 같은 언어, 혼합 시 문장마다 다른 나라입니다."
+            "zh-CN": "1-1000 句（随便填）。指定语言时这几句都是同一语言；混合语言时每句来自不同国家。",
+            "en": "1-1000 lines, any count you like. A concrete language repeats that language; mix uses a different country per line.",
+            "ja": "1〜1000句まで自由に指定できます。言語指定時は同じ言語、ミックス時は1句ごとに別の国です。",
+            "ko": "1~1000문장까지 자유롭게 입력할 수 있습니다. 언어 지정 시 같은 언어, 혼합 시 문장마다 다른 나라입니다."
           }
         },
         "auto_taunt": {

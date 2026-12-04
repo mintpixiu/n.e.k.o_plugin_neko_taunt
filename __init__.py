@@ -86,8 +86,8 @@ TAUNT_SCHEMA: Dict[str, Any] = {
         "count": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 30,
-            "description": "一次说几句（1-30）。不传用配置里的 taunt_count（还需打开 multi_line）。",
+            "maximum": 1000,
+            "description": "一次说几句（1-1000）。不传用配置里的 taunt_count（还需打开 multi_line）。",
         },
         "situation": {
             "type": "string",
@@ -173,9 +173,9 @@ COUNT_SCHEMA: Dict[str, Any] = {
         "count": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 30,
+            "maximum": 1000,
             "default": 1,
-            "description": "一次输出几句嘲讽（1-30）。混合语言时每句是一种不同的语言（超过 12 句后循环）。",
+            "description": "一次输出几句嘲讽（1-1000，随便填）。混合语言时每句是一种不同的语言。",
         },
     },
     "required": ["count"],
@@ -298,7 +298,7 @@ TAUNT_SET_LANGUAGE_DESCRIPTION = (
 )
 
 TAUNT_SET_COUNT_DESCRIPTION = (
-    "设置一次输出几句嘲讽（1-30）。1 = 只回一句；2-30 = 连着说多句。"
+    "设置一次输出几句嘲讽（1-1000，随便填）。1 = 只回一句；2 以上 = 连着说多句。"
     "指定语言时这几句都是同一语言；混合语言（mix）时每句来自不同国家。"
     "需要同时打开「一次说多句」开关（taunt_set_multi）才生效。"
 )
@@ -310,7 +310,7 @@ TAUNT_SET_STRENGTH_DESCRIPTION = (
 )
 
 TAUNT_SET_MULTI_DESCRIPTION = (    "开关「一次说多句」：关闭时无论 taunt_count 设成多少都只回一句；"
-    "打开后按 taunt_count（1-30）连着输出。控制面板的开关走的就是这个入口，"
+    "打开后按 taunt_count（1-1000）连着输出。控制面板的开关走的就是这个入口，"
     "主动搭话与自动嘲讽也受它控制。"
 )
 
@@ -495,6 +495,10 @@ class NekoTauntPlugin(NekoPluginBase):
             wanted = configured if self._cfg.get("multi_line") else 1
         else:
             wanted = lines.clamp_count(count)
+        # 100% output strength is a real double: a multi-line delivery doubles.
+        # (With the switch off the delivery stays one line.)
+        if wanted > 1 and int(self._cfg.get("output_strength", 100)) >= 100:
+            wanted = min(1000, wanted * 2)
         default_language = str(self._cfg.get("default_language", "ja"))
         requested = lines.normalize_language(language, default_language)
         bundle = self._selector.select_bundle(
@@ -669,7 +673,7 @@ class NekoTauntPlugin(NekoPluginBase):
             "output_strength": int(self._cfg.get("output_strength", 100)),
             "multi_line": bool(self._cfg.get("multi_line", False)),
             "min_count": 1,
-            "max_count": 30,
+            "max_count": 1000,
             "default_language": chosen,
             "languages": list(lines.language_options()),
             "language": language,

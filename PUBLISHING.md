@@ -135,6 +135,7 @@ taunt_mode(false, 0)                         恢复默认，自动关闭
 | `1.8.0` | 「每次说几句」加**开关**（`multi_line` / `taunt_set_multi`），句数上限 **1–30**；关闭时永远一句，开启后混合语言超过 12 句自动循环 | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.8.0>（资产见 Release 页面；未上 Market） |
 | `1.8.1` | 开关改为乐观切换（点击立即开/关 + 徽标「已开启/已关闭」），不再依赖 props.actions 是否就绪；失败才回弹 | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.8.1>（资产见 Release 页面；未上 Market） |
 | `1.9.0` | 档位改为 AI 思考档位式双控件（5 档位 + 0–100% 输出强度），强度写入提示词，拉满时徽标循环闪动 | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.9.0>（资产见 Release 页面；未上 Market） |
+| `1.10.0` | 拉满 = ⚡ 双倍输出（句数 ×2）；每次句数上限放开到 1–1000（随便填，台词库用完循环） | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.10.0>（资产见 Release 页面；未上 Market） |
 
 版本号纪律：已发布过的版本号不复用；改代码必须升版本。
 

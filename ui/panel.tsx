@@ -106,7 +106,7 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
   const index = samples.length > 0 ? sampleIndex % samples.length : 0
   const sample = samples.length > 0 ? samples[index] : state.sample || null
   const currentCount = typeof state.taunt_count === "number" && state.taunt_count > 0 ? state.taunt_count : 1
-  const maxCount = typeof state.max_count === "number" && state.max_count > 1 ? state.max_count : 30
+  const maxCount = typeof state.max_count === "number" && state.max_count > 1 ? state.max_count : 1000
   // The switch is optimistic: it flips immediately on click and only reverts
   // if the backend call fails, so it always behaves like a real on/off toggle
   // even when props.actions does not list the action.
@@ -154,10 +154,12 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
   }))
 
   const MAX_LABELS = [
-    t("panel.strengthMax.1", { defaultValue: "🔥 拉满！" }),
-    t("panel.strengthMax.2", { defaultValue: "⚡ 拉满 MAX ⚡" }),
-    t("panel.strengthMax.3", { defaultValue: "💥 拉满！" }),
+    t("panel.strengthMax.1", { defaultValue: "⚡ 拉满！" }),
+    t("panel.strengthMax.2", { defaultValue: "⚡⚡ 双倍拉满！" }),
+    t("panel.strengthMax.3", { defaultValue: "⚡ 拉满 MAX ⚡" }),
   ]
+  const doubled = multiOn && strengthValue >= 100
+  const effectiveCount = doubled ? Math.min(1000, currentCount * 2) : currentCount
 
   function pickLevel(level: number) {
     // Chips snap exactly onto a fixed level.
@@ -307,7 +309,11 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
             />
             <Inline justify="space-between" align="center">
               <Text>{t("panel.strengthLabel", { defaultValue: "输出强度" })}</Text>
-              <Text>{strengthValue + "%"}</Text>
+              <Text>
+                {strengthValue >= 100
+                  ? "⚡⚡ " + t("panel.strengthDouble", { defaultValue: "双倍" }) + " · " + strengthValue + "%"
+                  : "⚡ " + strengthValue + "%"}
+              </Text>
             </Inline>
             <Slider
               value={strengthValue}
@@ -324,7 +330,7 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
                   tone={pulse % 2 === 0 ? "primary" : "success"}
                   label={MAX_LABELS[pulse % MAX_LABELS.length]}
                 />
-                <Text>{t("panel.strengthMaxHint", { defaultValue: "输出拉满，嘲讽力度最大。" })}</Text>
+                <Text>{t("panel.strengthMaxHint", { defaultValue: "⚡ 双倍输出：句数 ×2，语气拉满。" })}</Text>
               </Inline>
             ) : (
               <Text>
@@ -419,12 +425,16 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
               </Button>
               <StatusBadge
                 tone="default"
-                label={multiOn ? currentCount + " 句" : t("panel.oneLine", { defaultValue: "1 句" })}
+                label={
+                  multiOn
+                    ? (doubled ? "⚡×2 " : "") + effectiveCount + " 句"
+                    : t("panel.oneLine", { defaultValue: "1 句" })
+                }
               />
               <Text>
                 {t("panel.countHint", {
                   defaultValue:
-                    "打开开关后按句数输出（1-30）：指定语言就重复该语言；混合语言每句一个国家，超过 12 句后循环。主动搭话也按这个数量。",
+                    "打开开关后按句数输出（1–1000，想填多少填多少）：指定语言就重复该语言；混合语言每句一个国家。输出强度拉满时句数自动 ×2。",
                 })}
               </Text>
             </Stack>
