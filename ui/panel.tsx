@@ -129,7 +129,11 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
   const [levelDraft, setLevelDraft] = useLocalState<number>("tauntLevelDraft", current)
   const rawLevel = Math.max(1, Math.min(maxLevel, Number(levelDraft) || current))
   const shownLevel = Math.max(1, Math.min(maxLevel, Math.round(rawLevel)))
-  const shownPercent = Math.round((shownLevel / maxLevel) * 100)
+  // 0% = level 1, 100% = level 5, continuous while dragging.
+  const shownPercent = Math.max(
+    0,
+    Math.min(100, Math.round(((rawLevel - 1) / Math.max(1, maxLevel - 1)) * 100)),
+  )
   const appliedLevel = useRef<number>(current)
 
   const levelOptions = Array.from({ length: maxLevel }, (_, index) => index + 1).map((level) => ({
