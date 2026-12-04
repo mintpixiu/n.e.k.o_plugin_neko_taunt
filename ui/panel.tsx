@@ -10,6 +10,7 @@ import {
   Slider,
   Stack,
   StatusBadge,
+  Switch,
   Text,
   Tip,
   useEffect,
@@ -50,6 +51,7 @@ type PanelState = {
   max_intensity?: number
   intensity_name?: string
   taunt_count?: number
+  multi_line?: boolean
   min_count?: number
   max_count?: number
   default_language?: string
@@ -93,14 +95,17 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
   const [sampleIndex, setSampleIndex] = useLocalState<number>("tauntSampleIndex", 0)
   const [busyLanguage, setBusyLanguage] = useLocalState<boolean>("tauntBusyLanguage", false)
   const [busyCount, setBusyCount] = useLocalState<boolean>("tauntBusyCount", false)
+  const [busyMulti, setBusyMulti] = useLocalState<boolean>("tauntBusyMulti", false)
 
   const setLevel = actions.find((action) => action.id === "taunt_set_intensity")
   const setLanguage = actions.find((action) => action.id === "taunt_set_language")
   const setCount = actions.find((action) => action.id === "taunt_set_count")
+  const setMulti = actions.find((action) => action.id === "taunt_set_multi")
   const index = samples.length > 0 ? sampleIndex % samples.length : 0
   const sample = samples.length > 0 ? samples[index] : state.sample || null
   const currentCount = typeof state.taunt_count === "number" && state.taunt_count > 0 ? state.taunt_count : 1
-  const maxCount = typeof state.max_count === "number" && state.max_count > 1 ? state.max_count : 5
+  const maxCount = typeof state.max_count === "number" && state.max_count > 1 ? state.max_count : 30
+  const multiOn = state.multi_line === true
   const [countDraft, setCountDraft] = useLocalState<number>("tauntCountDraft", currentCount)
 
   const currentLanguage =
@@ -206,6 +211,10 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
   }
 
   async function applyCount() {
+    if (!multiOn) {
+      toast.info(t("panel.multiNeeded", { defaultValue: "先打开「一次说多句」开关。" }))
+      return
+    }
     const wanted = Math.max(1, Math.min(maxCount, Math.round(Number(countDraft) || 1)))
     if (wanted === currentCount || busyCount) return
     if (!setCount) {
@@ -221,6 +230,28 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
       toast.error(t("panel.failed", { defaultValue: "调整失败，请稍后再试。" }))
     } finally {
       setBusyCount(false)
+    }
+  }
+
+  async function applyMulti(next: boolean) {
+    if (next === multiOn || busyMulti) return
+    if (!setMulti) {
+      toast.error(t("panel.noAction", { defaultValue: "这个面板没有可用的调整动作。" }))
+      return
+    }
+    setBusyMulti(true)
+    try {
+      await props.api.call("taunt_set_multi", { enabled: next })
+      await props.api.refresh()
+      toast.success(
+        next
+          ? t("panel.multiOn", { defaultValue: "已开启：一次说多句。" })
+          : t("panel.multiOff", { defaultValue: "已关闭：只回一句。" }),
+      )
+    } catch (error) {
+      toast.error(t("panel.failed", { defaultValue: "调整失败，请稍后再试。" }))
+    } finally {
+      setBusyMulti(false)
     }
   }
 
@@ -305,29 +336,41 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
 
         <Card title={t("panel.countCard", { defaultValue: "每次说几句" })}>
           <Stack gap={8}>
+            <Switch
+              checked={multiOn}
+              disabled={!setMulti || busyMulti}
+              label={t("panel.multiLabel", { defaultValue: "一次说多句" })}
+              onChange={(checked) => {
+                void applyMulti(checked)
+              }}
+            />
             <NumberInput
               value={countDraft}
               min={1}
               max={maxCount}
               step={1}
-              disabled={!setCount || busyCount}
+              disabled={!multiOn || busyCount || !setCount}
               onChange={(value) =>
                 setCountDraft(Math.max(1, Math.min(maxCount, Math.round(Number(value) || 1))))
               }
             />
             <Stack gap={4}>
               <Button
-                disabled={!setCount || busyCount || countDraft === currentCount}
+                disabled={!multiOn || !setCount || busyCount || countDraft === currentCount}
                 onClick={() => {
                   void applyCount()
                 }}
               >
                 {t("panel.countApply", { defaultValue: "应用" })}
               </Button>
-              <StatusBadge tone="default" label={String(currentCount)} />
+              <StatusBadge
+                tone="default"
+                label={multiOn ? currentCount + " 句" : t("panel.oneLine", { defaultValue: "1 句" })}
+              />
               <Text>
                 {t("panel.countHint", {
-                  defaultValue: "1-5 句：指定语言就重复该语言；混合语言每句一个国家。",
+                  defaultValue:
+                    "打开开关后按句数输出（1-30）：指定语言就重复该语言；混合语言每句一个国家，超过 12 句后循环。主动搭话也按这个数量。",
                 })}
               </Text>
             </Stack>

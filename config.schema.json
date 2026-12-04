@@ -46,12 +46,30 @@
             "ko": "1 살랑살랑 / 2 표준 메스가키 / 3 더 짓궂게 / 4 더 독설 / 5 한계까지. 모두 장난입니다."
           }
         },
+        "multi_line": {
+          "type": "boolean",
+          "title": "一次说多句",
+          "description": "关闭时无论句数设成多少都只回一句；打开后按「每次说几句」输出。",
+          "default": false,
+          "x-title-i18n": {
+            "zh-CN": "一次说多句",
+            "en": "Multiple lines per taunt",
+            "ja": "1回に複数句",
+            "ko": "한 번에 여러 문장"
+          },
+          "x-description-i18n": {
+            "zh-CN": "关闭时无论句数设成多少都只回一句；打开后按「每次说几句」输出。",
+            "en": "Off: always one line. On: use the configured line count.",
+            "ja": "オフなら常に1句。オンなら設定した句数を出力します。",
+            "ko": "끄면 항상 한 문장. 켜면 설정한 문장 수만큼 출력합니다."
+          }
+        },
         "taunt_count": {
           "type": "integer",
           "title": "每次说几句",
-          "description": "1-5 句。指定语言时这几句都是同一语言；混合语言时每句来自不同国家。",
+          "description": "1-30 句。指定语言时这几句都是同一语言；混合语言时每句来自不同国家。",
           "minimum": 1,
-          "maximum": 5,
+          "maximum": 30,
           "default": 1,
           "x-title-i18n": {
             "zh-CN": "每次说几句",
@@ -60,10 +78,10 @@
             "ko": "한 번에 말할 문장 수"
           },
           "x-description-i18n": {
-            "zh-CN": "1-5 句。指定语言时这几句都是同一语言；混合语言时每句来自不同国家。",
-            "en": "1-5 lines. A concrete language repeats that language; mix uses a different country per line.",
-            "ja": "1〜5句。言語指定時は同じ言語、ミックス時は1句ごとに別の国です。",
-            "ko": "1~5문장. 언어 지정 시 같은 언어, 혼합 시 문장마다 다른 나라입니다."
+            "zh-CN": "1-30 句。指定语言时这几句都是同一语言；混合语言时每句来自不同国家。",
+            "en": "1-30 lines. A concrete language repeats that language; mix uses a different country per line.",
+            "ja": "1〜30句。言語指定時は同じ言語、ミックス時は1句ごとに別の国です。",
+            "ko": "1~30문장. 언어 지정 시 같은 언어, 혼합 시 문장마다 다른 나라입니다."
           }
         },
         "auto_taunt": {

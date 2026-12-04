@@ -86,8 +86,8 @@ TAUNT_SCHEMA: Dict[str, Any] = {
         "count": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 5,
-            "description": "一次说几句（1-5）。不传用配置里的 taunt_count。",
+            "maximum": 30,
+            "description": "一次说几句（1-30）。不传用配置里的 taunt_count（还需打开 multi_line）。",
         },
         "situation": {
             "type": "string",
@@ -173,12 +173,24 @@ COUNT_SCHEMA: Dict[str, Any] = {
         "count": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 5,
+            "maximum": 30,
             "default": 1,
-            "description": "一次输出几句嘲讽（1-5）。混合语言时每句是一种不同的语言。",
+            "description": "一次输出几句嘲讽（1-30）。混合语言时每句是一种不同的语言（超过 12 句后循环）。",
         },
     },
     "required": ["count"],
+}
+
+MULTI_SCHEMA: Dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "enabled": {
+            "type": "boolean",
+            "default": False,
+            "description": "是否启用「一次说多句」。关闭时无论句数配置是多少都只回一句。",
+        },
+    },
+    "required": ["enabled"],
 }
 
 LANGUAGE_SCHEMA: Dict[str, Any] = {    "type": "object",
@@ -272,9 +284,15 @@ TAUNT_SET_LANGUAGE_DESCRIPTION = (
 )
 
 TAUNT_SET_COUNT_DESCRIPTION = (
-    "设置一次输出几句嘲讽（1-5）。1 = 只回一句；2-5 = 连着说多句。"
+    "设置一次输出几句嘲讽（1-30）。1 = 只回一句；2-30 = 连着说多句。"
     "指定语言时这几句都是同一语言；混合语言（mix）时每句来自不同国家。"
-    "控制面板的数字输入框走的就是这个入口，主动搭话与自动嘲讽也按这个数量输出。"
+    "需要同时打开「一次说多句」开关（taunt_set_multi）才生效。"
+)
+
+TAUNT_SET_MULTI_DESCRIPTION = (
+    "开关「一次说多句」：关闭时无论 taunt_count 设成多少都只回一句；"
+    "打开后按 taunt_count（1-30）连着输出。控制面板的开关走的就是这个入口，"
+    "主动搭话与自动嘲讽也受它控制。"
 )
 
 # ---------------------------------------------------------------------------
@@ -454,7 +472,8 @@ class NekoTauntPlugin(NekoPluginBase):
         else:
             level = lines.clamp_intensity(intensity, default_level)
         if count in (None, "", 0, "0"):
-            wanted = int(self._cfg.get("taunt_count", 1))
+            configured = int(self._cfg.get("taunt_count", 1))
+            wanted = configured if self._cfg.get("multi_line") else 1
         else:
             wanted = lines.clamp_count(count)
         default_language = str(self._cfg.get("default_language", "ja"))
@@ -626,8 +645,9 @@ class NekoTauntPlugin(NekoPluginBase):
             "max_intensity": 5,
             "intensity_name": lines.INTENSITY_LABELS.get(level, ""),
             "taunt_count": int(self._cfg.get("taunt_count", 1)),
+            "multi_line": bool(self._cfg.get("multi_line", False)),
             "min_count": 1,
-            "max_count": 5,
+            "max_count": 30,
             "default_language": chosen,
             "languages": list(lines.language_options()),
             "language": language,
@@ -1191,6 +1211,55 @@ class NekoTauntPlugin(NekoPluginBase):
             "summary": summary,
             "count": resolved,
             "previous_count": previous,
+            "persisted": persisted,
+        })
+
+    @ui.action(
+        id="taunt_set_multi",
+        label="一次说多句",
+        icon="list",
+        tone="default",
+        order=75,
+    )
+    @plugin_entry(
+        id="taunt_set_multi",
+        name="开关一次说多句",
+        description=TAUNT_SET_MULTI_DESCRIPTION,
+        input_schema=MULTI_SCHEMA,
+        llm_result_fields=["summary"],
+        metadata={"result_kind": "event", "expires_in_s": 30},
+    )
+    async def taunt_set_multi_entry(
+        self,
+        *,
+        enabled: Any = None,
+        **_,
+    ):
+        previous = bool(self._cfg.get("multi_line", False))
+        if isinstance(enabled, str):
+            enabled = enabled.strip().lower() in {"1", "true", "yes", "on", "开", "开启"}
+        enabled = bool(enabled)
+        self._cfg = lines.normalize_config({**self._cfg, "multi_line": enabled})
+
+        persisted = False
+        try:
+            await self.config.update({"taunt": dict(self._cfg)}, timeout=5.0)
+            persisted = True
+            self._config_write_at = time.time()
+        except Exception as exc:
+            self.logger.warning("[neko_taunt] config persist failed: {}", type(exc).__name__)
+
+        summary = (
+            f"「一次说多句」已{'开启' if enabled else '关闭'}"
+            + (f"，每次 {int(self._cfg.get('taunt_count', 1))} 句" if enabled else "，只回一句")
+            + ("（已写入配置）" if persisted else "（仅本次运行生效）")
+        )
+        self.logger.info("[neko_taunt] multi_line {} -> {}", previous, enabled)
+        return Ok({
+            "summary": summary,
+            "multi_line": enabled,
+            "count": int(self._cfg.get("taunt_count", 1)) if enabled else 1,
+            "previous": previous,
             "persisted": persisted,
         })
 

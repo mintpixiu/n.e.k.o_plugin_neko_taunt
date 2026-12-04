@@ -132,6 +132,7 @@ taunt_mode(false, 0)                         恢复默认，自动关闭
 | `1.7.5` | 进度条改为**连续拖动**（来回丝滑、不跳格），松手按最近固定档位生效；档位按钮仍精确选档 | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.7.5>（资产见 Release 页面；未上 Market） |
 | `1.7.6` | 百分比改为 **0–100%**（1→0%、5→100%），拖动时数字连续变化；档位固定 1–5 不变 | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.7.6>（资产见 Release 页面；未上 Market） |
 | `1.7.7` | 按 ChatGPT 思考档位 UI 重排（顶部胶囊 + 百分比、滑条 + 刻度、档位按钮），跨刻度吸附到固定档位 | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.7.7>（资产见 Release 页面；未上 Market） |
+| `1.8.0` | 「每次说几句」加**开关**（`multi_line` / `taunt_set_multi`），句数上限 **1–30**；关闭时永远一句，开启后混合语言超过 12 句自动循环 | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.8.0>（资产见 Release 页面；未上 Market） |
 
 版本号纪律：已发布过的版本号不复用；改代码必须升版本。
 

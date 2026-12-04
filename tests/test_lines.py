@@ -264,12 +264,12 @@ def test_mixed_delivery_prompt_lists_every_language() -> None:
 def test_bundle_count_is_configurable_and_keeps_the_language() -> None:
     assert lines.clamp_count(0) == 1
     assert lines.clamp_count(3) == 3
-    assert lines.clamp_count(99) == 5
+    assert lines.clamp_count(99) == 30
     assert lines.clamp_count("2") == 2
     assert lines.clamp_count(None) == 1
 
     selector = lines.TauntSelector(rng=random.Random(31))
-    for count in (1, 2, 3, 5):
+    for count in (1, 2, 3, 5, 12):
         bundle = selector.select_bundle(language="ko", count=count, intensity=3)
         assert len(bundle) == count, (count, len(bundle))
         assert all(line.lang == "ko" for line in bundle)
@@ -278,6 +278,11 @@ def test_bundle_count_is_configurable_and_keeps_the_language() -> None:
     mixed = selector.select_bundle(language="mix", count=4, intensity=3)
     assert len(mixed) == 4
     assert len({line.lang for line in mixed}) == 4, [line.id for line in mixed]
+
+    # More lines than countries: the count still wins, languages start to repeat.
+    big = selector.select_bundle(language="mix", count=20, intensity=3)
+    assert len(big) == 20, len(big)
+    assert len({line.id for line in big}) == 20
 
 
 def test_multi_line_prompt_says_how_many_lines() -> None:

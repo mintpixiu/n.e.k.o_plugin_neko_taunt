@@ -93,6 +93,7 @@ TAUNT_RULES = (
 DEFAULT_CONFIG: dict[str, Any] = {
     "default_language": "ja",
     "default_intensity": 2,
+    "multi_line": False,
     "taunt_count": 1,
     "auto_taunt": False,
     "auto_taunt_interval_minutes": 0,
@@ -959,13 +960,13 @@ def clamp_intensity(value: Any, default: int = 2) -> int:
 
 
 def clamp_count(value: Any, default: int = 1) -> int:
-    """How many taunt lines one delivery contains (1-5)."""
+    """How many taunt lines one delivery contains (1-30)."""
 
     try:
         number = int(value)
     except (TypeError, ValueError):
         number = int(default)
-    return max(1, min(5, number))
+    return max(1, min(30, number))
 
 
 def _as_bool(value: Any, default: bool) -> bool:
@@ -1020,6 +1021,7 @@ def normalize_config(raw: Any) -> dict[str, Any]:
     return {
         "default_language": normalize_language(data.get("default_language", "ja"), "ja"),
         "default_intensity": clamp_intensity(data.get("default_intensity", 2)),
+        "multi_line": _as_bool(data.get("multi_line", False), False),
         "taunt_count": clamp_count(data.get("taunt_count", 1)),
         "auto_taunt": _as_bool(data.get("auto_taunt", False), False),
         "auto_taunt_interval_minutes": max(
@@ -1255,10 +1257,11 @@ class TauntSelector:
         same probability, and each delivery uses a different country's line.
         """
 
-        wanted = max(1, min(5, int(count)))
+        wanted = max(1, min(30, int(count)))
         languages = list(LANGUAGES)
         self._rng.shuffle(languages)
         chosen: list[TauntLine] = []
+        seen: set[str] = set()
         for code in languages:
             if len(chosen) >= wanted:
                 break
@@ -1269,8 +1272,25 @@ class TauntSelector:
                 situation=situation,
                 default_language=default_language,
             )
-            if candidate.lang != code:
+            if candidate.lang != code or candidate.id in seen:
                 continue
+            seen.add(candidate.id)
+            chosen.append(candidate)
+
+        # More lines than there are languages: keep going in mixed mode.
+        for _ in range(wanted * 3):
+            if len(chosen) >= wanted:
+                break
+            candidate = self.select(
+                language="mix",
+                category=category,
+                intensity=intensity,
+                situation=situation,
+                default_language=default_language,
+            )
+            if candidate.id in seen:
+                continue
+            seen.add(candidate.id)
             chosen.append(candidate)
         return chosen
 
@@ -1291,7 +1311,7 @@ class TauntSelector:
         another country.
         """
 
-        wanted = max(1, min(5, int(count)))
+        wanted = max(1, min(30, int(count)))
         requested = normalize_language(language, default_language)
         if requested == "mix":
             # "Mixed" only makes sense with at least two countries.
