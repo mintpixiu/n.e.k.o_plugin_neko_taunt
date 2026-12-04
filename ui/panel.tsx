@@ -11,9 +11,9 @@ import {
   StatusBadge,
   Text,
   Tip,
-  useDebouncedState,
   useEffect,
   useLocalState,
+  useRef,
   useToast,
 } from "@neko/plugin-ui"
 import type { HostedAction, PluginSurfaceProps } from "@neko/plugin-ui"
@@ -90,7 +90,6 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
   const maxLevel =
     typeof state.max_intensity === "number" && state.max_intensity > 0 ? state.max_intensity : 5
   const [sampleIndex, setSampleIndex] = useLocalState<number>("tauntSampleIndex", 0)
-  const [busyLevel, setBusyLevel] = useLocalState<number>("tauntBusyLevel", 0)
   const [busyLanguage, setBusyLanguage] = useLocalState<boolean>("tauntBusyLanguage", false)
   const [busyCount, setBusyCount] = useLocalState<boolean>("tauntBusyCount", false)
 
@@ -122,19 +121,13 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
       ? state.language_native + " · " + state.language_name
       : state.language_native || state.language_name || currentLanguage
 
-  // Level buttons and the percentage bar are two views of the same 1-5 level:
-  // 20% = 1, 40% = 2, ... 100% = 5.  Both update instantly; the value is
-  // committed once the interaction settles (400ms debounce).
-  const [levelDraft, setLevelDraft, debouncedLevel] = useDebouncedState<number>(current, 400)
-  const shownLevel = Math.max(1, Math.min(maxLevel, levelDraft || current))
-  const [percentDraft, setPercentDraft] = useLocalState<number>(
-    "tauntPercentDraft",
-    Math.round((shownLevel / maxLevel) * 100),
-  )
-  const shownPercent =
-    typeof percentDraft === "number" && Number.isFinite(percentDraft)
-      ? percentDraft
-      : Math.round((shownLevel / maxLevel) * 100)
+  // Five fixed levels shown as a percentage bar: 20/40/60/80/100%.
+  // The slider and the buttons share ONE local state, so the thumb never gets
+  // yanked back by a server refresh (that was the visible stutter).
+  const [levelDraft, setLevelDraft] = useLocalState<number>("tauntLevelDraft", current)
+  const shownLevel = Math.max(1, Math.min(maxLevel, Math.round(levelDraft || current)))
+  const shownPercent = Math.round((shownLevel / maxLevel) * 100)
+  const appliedLevel = useRef<number>(current)
 
   const levelOptions = Array.from({ length: maxLevel }, (_, index) => index + 1).map((level) => ({
     value: level,
@@ -142,44 +135,35 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
   }))
 
   function pickLevel(level: number) {
-    const next = Math.max(1, Math.min(maxLevel, Math.round(level)))
-    setLevelDraft(next)
-    setPercentDraft(Math.round((next / maxLevel) * 100))
-  }
-
-  function pickPercent(value: number) {
-    const raw = Math.max(0, Math.min(100, Math.round(Number(value) || 0)))
-    setPercentDraft(raw)
-    const level = Math.round((raw / 100) * maxLevel)
-    setLevelDraft(Math.max(1, Math.min(maxLevel, level || 1)))
+    setLevelDraft(Math.max(1, Math.min(maxLevel, Math.round(level))))
   }
 
   useEffect(() => {
-    setPercentDraft(Math.round((current / maxLevel) * 100))
-  }, [current])
-
-  useEffect(() => {
-    const wanted = Math.max(1, Math.min(maxLevel, Math.round(Number(debouncedLevel) || current)))
-    if (wanted === current) return
-    void applyLevel(wanted)
-  }, [debouncedLevel])
+    if (shownLevel === appliedLevel.current) return
+    // Let the thumb travel freely; commit once the drag settles.  The timer
+    // only delays the call, it never writes back into the slider state, so the
+    // knob cannot snap backwards mid-drag.
+    const timer = setTimeout(() => {
+      void applyLevel(shownLevel)
+    }, 350)
+    return () => clearTimeout(timer)
+  }, [shownLevel])
 
   async function applyLevel(next: number) {
-    const level = Number(next)
-    if (!Number.isFinite(level) || level === current || busyLevel !== 0) return
+    const level = Math.max(1, Math.min(maxLevel, Math.round(Number(next) || 1)))
+    if (!Number.isFinite(level) || level === appliedLevel.current) return
     if (!setLevel) {
       toast.error(t("panel.noAction", { defaultValue: "这个面板没有可用的调整动作。" }))
       return
     }
-    setBusyLevel(level)
+    appliedLevel.current = level
     try {
       await props.api.call("taunt_set_intensity", { intensity: level })
       await props.api.refresh()
       toast.success(t("panel.applied", { defaultValue: "杂鱼等级已更新。" }))
     } catch (error) {
+      appliedLevel.current = current
       toast.error(t("panel.failed", { defaultValue: "调整失败，请稍后再试。" }))
-    } finally {
-      setBusyLevel(0)
     }
   }
 
@@ -237,20 +221,19 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
             <SegmentedControl
               value={shownLevel}
               options={levelOptions}
-              disabled={busyLevel !== 0 || !setLevel}
+              disabled={!setLevel}
               onChange={(value) => {
                 pickLevel(Number(value))
               }}
             />
             <Slider
-              value={shownPercent}
-              min={0}
-              max={100}
+              value={shownLevel}
+              min={1}
+              max={maxLevel}
               step={1}
-              showValue
-              disabled={busyLevel !== 0 || !setLevel}
+              disabled={!setLevel}
               onChange={(value) => {
-                pickPercent(Number(value))
+                pickLevel(Number(value))
               }}
             />
             <Text>{shownPercent + "%"}</Text>

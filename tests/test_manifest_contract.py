@@ -212,9 +212,13 @@ def test_panel_tsx_respects_the_hosted_runtime_rules() -> None:
     ):
         assert banned not in source, f"hosted TSX must not use {banned}"
     # Intensity keeps the 1-5 level buttons AND a draggable percentage bar.
+    # The bar is five discrete stops (the level is a fixed 1-5 setting) and the
+    # percentage is only a label, so the thumb never snaps backwards.
     assert "Slider" in source
     assert "SegmentedControl" in source
-    assert "min={0}" in source and "max={100}" in source
+    assert "min={1}" in source and "max={maxLevel}" in source
+    assert 'shownPercent + "%"' in source
+    assert "useDebouncedState" not in source
     # Only the host UI kit may be imported (plus relative files, which we do not use).
     for specifier in re.findall(r'from\s+"([^"]+)"', source):
         assert specifier == "@neko/plugin-ui", specifier
