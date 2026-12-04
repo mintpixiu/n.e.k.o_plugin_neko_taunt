@@ -129,6 +129,7 @@ taunt_mode(false, 0)                         恢复默认，自动关闭
 | `1.7.2` | 强度控件从「按钮 + 进度条」改为**可拖拽滑条**（400ms 防抖提交），面板更直观 | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.7.2>（资产见 Release 页面；未上 Market） |
 | `1.7.3` | 恢复 1–5 档按钮，并新增**可拖拽百分比进度条**（0–100%，与档位联动、400ms 防抖） | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.7.3>（资产见 Release 页面；未上 Market） |
 | `1.7.4` | 修拖动顿感：进度条只保留 5 个固定档位（百分比仅显示），单一本地状态 + 350ms 提交，服务端刷新不再回拽滑块 | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.7.4>（资产见 Release 页面；未上 Market） |
+| `1.7.5` | 进度条改为**连续拖动**（来回丝滑、不跳格），松手按最近固定档位生效；档位按钮仍精确选档 | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.7.5>（资产见 Release 页面；未上 Market） |
 
 版本号纪律：已发布过的版本号不复用；改代码必须升版本。
 

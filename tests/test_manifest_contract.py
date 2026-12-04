@@ -217,6 +217,7 @@ def test_panel_tsx_respects_the_hosted_runtime_rules() -> None:
     assert "Slider" in source
     assert "SegmentedControl" in source
     assert "min={1}" in source and "max={maxLevel}" in source
+    assert "step={0.02}" in source  # continuous drag, level is rounded
     assert 'shownPercent + "%"' in source
     assert "useDebouncedState" not in source
     # Only the host UI kit may be imported (plus relative files, which we do not use).

@@ -122,10 +122,13 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
       : state.language_native || state.language_name || currentLanguage
 
   // Five fixed levels shown as a percentage bar: 20/40/60/80/100%.
-  // The slider and the buttons share ONE local state, so the thumb never gets
-  // yanked back by a server refresh (that was the visible stutter).
+  // Continuous drag, fixed levels: the thumb follows the pointer smoothly and
+  // the *setting* is the nearest of the five fixed levels.  Nothing is written
+  // back into the slider state, so it can be slid back and forth without
+  // snapping.
   const [levelDraft, setLevelDraft] = useLocalState<number>("tauntLevelDraft", current)
-  const shownLevel = Math.max(1, Math.min(maxLevel, Math.round(levelDraft || current)))
+  const rawLevel = Math.max(1, Math.min(maxLevel, Number(levelDraft) || current))
+  const shownLevel = Math.max(1, Math.min(maxLevel, Math.round(rawLevel)))
   const shownPercent = Math.round((shownLevel / maxLevel) * 100)
   const appliedLevel = useRef<number>(current)
 
@@ -135,7 +138,13 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
   }))
 
   function pickLevel(level: number) {
+    // Buttons snap exactly onto a fixed level.
     setLevelDraft(Math.max(1, Math.min(maxLevel, Math.round(level))))
+  }
+
+  function dragLevel(value: number) {
+    // Keep the raw (fractional) position so the thumb moves continuously.
+    setLevelDraft(Math.max(1, Math.min(maxLevel, Number(value) || 1)))
   }
 
   useEffect(() => {
@@ -227,13 +236,13 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
               }}
             />
             <Slider
-              value={shownLevel}
+              value={rawLevel}
               min={1}
               max={maxLevel}
-              step={1}
+              step={0.02}
               disabled={!setLevel}
               onChange={(value) => {
-                pickLevel(Number(value))
+                dragLevel(Number(value))
               }}
             />
             <Text>{shownPercent + "%"}</Text>
