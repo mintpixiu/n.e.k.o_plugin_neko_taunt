@@ -4,6 +4,7 @@ import {
   NumberInput,
   Page,
   RefreshButton,
+  SegmentedControl,
   Select,
   Slider,
   Stack,
@@ -121,10 +122,41 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
       ? state.language_native + " · " + state.language_name
       : state.language_native || state.language_name || currentLanguage
 
-  // The intensity is a draggable slider: the thumb moves instantly, the value
-  // is committed once the drag settles, so one drag does not fire 5 actions.
+  // Level buttons and the percentage bar are two views of the same 1-5 level:
+  // 20% = 1, 40% = 2, ... 100% = 5.  Both update instantly; the value is
+  // committed once the interaction settles (400ms debounce).
   const [levelDraft, setLevelDraft, debouncedLevel] = useDebouncedState<number>(current, 400)
   const shownLevel = Math.max(1, Math.min(maxLevel, levelDraft || current))
+  const [percentDraft, setPercentDraft] = useLocalState<number>(
+    "tauntPercentDraft",
+    Math.round((shownLevel / maxLevel) * 100),
+  )
+  const shownPercent =
+    typeof percentDraft === "number" && Number.isFinite(percentDraft)
+      ? percentDraft
+      : Math.round((shownLevel / maxLevel) * 100)
+
+  const levelOptions = Array.from({ length: maxLevel }, (_, index) => index + 1).map((level) => ({
+    value: level,
+    label: t("panel.level." + level, { defaultValue: LEVEL_FALLBACK[level] }),
+  }))
+
+  function pickLevel(level: number) {
+    const next = Math.max(1, Math.min(maxLevel, Math.round(level)))
+    setLevelDraft(next)
+    setPercentDraft(Math.round((next / maxLevel) * 100))
+  }
+
+  function pickPercent(value: number) {
+    const raw = Math.max(0, Math.min(100, Math.round(Number(value) || 0)))
+    setPercentDraft(raw)
+    const level = Math.round((raw / 100) * maxLevel)
+    setLevelDraft(Math.max(1, Math.min(maxLevel, level || 1)))
+  }
+
+  useEffect(() => {
+    setPercentDraft(Math.round((current / maxLevel) * 100))
+  }, [current])
 
   useEffect(() => {
     const wanted = Math.max(1, Math.min(maxLevel, Math.round(Number(debouncedLevel) || current)))
@@ -202,18 +234,26 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
       <Stack gap={12}>
         <Card title={t("panel.levelCard", { defaultValue: "强度" })}>
           <Stack gap={10}>
-            <Slider
+            <SegmentedControl
               value={shownLevel}
-              min={1}
-              max={maxLevel}
+              options={levelOptions}
+              disabled={busyLevel !== 0 || !setLevel}
+              onChange={(value) => {
+                pickLevel(Number(value))
+              }}
+            />
+            <Slider
+              value={shownPercent}
+              min={0}
+              max={100}
               step={1}
               showValue
               disabled={busyLevel !== 0 || !setLevel}
               onChange={(value) => {
-                const next = Math.max(1, Math.min(maxLevel, Math.round(Number(value) || 1)))
-                setLevelDraft(next)
+                pickPercent(Number(value))
               }}
             />
+            <Text>{shownPercent + "%"}</Text>
             <Stack gap={4}>
               <StatusBadge
                 tone="primary"

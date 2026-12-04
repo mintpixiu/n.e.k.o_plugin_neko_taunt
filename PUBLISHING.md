@@ -127,6 +127,7 @@ taunt_mode(false, 0)                         恢复默认，自动关闭
 | `1.7.0` | 新增**每次说几句**（1–5）：面板数字输入 + `taunt_set_count` 入口，`taunt_count` 配置；指定语言重复该语言、mix 每句一种语言；**主动搭话与自动嘲讽按同一数量输出** | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.7.0>（资产见 Release 页面；未上 Market） |
 | `1.7.1` | 提示词加硬约束（第一句直接用所选语言，禁止日语/中文开场）；`taunt_status` 新增 `last_delivery` 诊断字段 | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.7.1>（资产见 Release 页面；未上 Market） |
 | `1.7.2` | 强度控件从「按钮 + 进度条」改为**可拖拽滑条**（400ms 防抖提交），面板更直观 | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.7.2>（资产见 Release 页面；未上 Market） |
+| `1.7.3` | 恢复 1–5 档按钮，并新增**可拖拽百分比进度条**（0–100%，与档位联动、400ms 防抖） | **GitHub Release 已发布**：<https://github.com/mintpixiu/n.e.k.o_plugin_neko_taunt/releases/tag/v1.7.3>（资产见 Release 页面；未上 Market） |
 
 版本号纪律：已发布过的版本号不复用；改代码必须升版本。
 
