@@ -28,6 +28,8 @@
   "action.taunt_set_count": "设置每次说几句",
   "action.taunt_set_multi": "一次说多句开关",
   "panel.multiLabel": "一次说多句",
+  "panel.multiEnabled": "已开启",
+  "panel.multiDisabled": "已关闭",
   "panel.multiOn": "已开启：一次说多句。",
   "panel.multiOff": "已关闭：只回一句。",
   "panel.multiNeeded": "先打开「一次说多句」开关。",

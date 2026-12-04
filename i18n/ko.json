@@ -28,6 +28,8 @@
   "action.taunt_set_count": "한 번에 말할 문장 수 설정",
   "action.taunt_set_multi": "여러 문장 스위치",
   "panel.multiLabel": "한 번에 여러 문장",
+  "panel.multiEnabled": "켜짐",
+  "panel.multiDisabled": "꺼짐",
   "panel.multiOn": "켜짐: 한 번에 여러 문장.",
   "panel.multiOff": "꺼짐: 한 문장만.",
   "panel.multiNeeded": "먼저 '한 번에 여러 문장' 스위치를 켜세요.",

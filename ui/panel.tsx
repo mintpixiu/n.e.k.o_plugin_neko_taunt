@@ -105,7 +105,12 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
   const sample = samples.length > 0 ? samples[index] : state.sample || null
   const currentCount = typeof state.taunt_count === "number" && state.taunt_count > 0 ? state.taunt_count : 1
   const maxCount = typeof state.max_count === "number" && state.max_count > 1 ? state.max_count : 30
-  const multiOn = state.multi_line === true
+  // The switch is optimistic: it flips immediately on click and only reverts
+  // if the backend call fails, so it always behaves like a real on/off toggle
+  // even when props.actions does not list the action.
+  const multiSaved = state.multi_line === true
+  const [multiDraft, setMultiDraft] = useLocalState<boolean | null>("tauntMultiDraft", null)
+  const multiOn = typeof multiDraft === "boolean" ? multiDraft : multiSaved
   const [countDraft, setCountDraft] = useLocalState<number>("tauntCountDraft", currentCount)
 
   const currentLanguage =
@@ -234,11 +239,8 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
   }
 
   async function applyMulti(next: boolean) {
-    if (next === multiOn || busyMulti) return
-    if (!setMulti) {
-      toast.error(t("panel.noAction", { defaultValue: "这个面板没有可用的调整动作。" }))
-      return
-    }
+    if (busyMulti || next === multiOn) return
+    setMultiDraft(next)
     setBusyMulti(true)
     try {
       await props.api.call("taunt_set_multi", { enabled: next })
@@ -249,6 +251,7 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
           : t("panel.multiOff", { defaultValue: "已关闭：只回一句。" }),
       )
     } catch (error) {
+      setMultiDraft(multiSaved)
       toast.error(t("panel.failed", { defaultValue: "调整失败，请稍后再试。" }))
     } finally {
       setBusyMulti(false)
@@ -336,27 +339,37 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
 
         <Card title={t("panel.countCard", { defaultValue: "每次说几句" })}>
           <Stack gap={8}>
-            <Switch
-              checked={multiOn}
-              disabled={!setMulti || busyMulti}
-              label={t("panel.multiLabel", { defaultValue: "一次说多句" })}
-              onChange={(checked) => {
-                void applyMulti(checked)
-              }}
-            />
+            <Inline justify="space-between" align="center">
+              <Switch
+                checked={multiOn}
+                disabled={busyMulti}
+                label={t("panel.multiLabel", { defaultValue: "一次说多句" })}
+                onChange={(checked) => {
+                  void applyMulti(Boolean(checked))
+                }}
+              />
+              <StatusBadge
+                tone={multiOn ? "success" : "default"}
+                label={
+                  multiOn
+                    ? t("panel.multiEnabled", { defaultValue: "已开启" })
+                    : t("panel.multiDisabled", { defaultValue: "已关闭" })
+                }
+              />
+            </Inline>
             <NumberInput
               value={countDraft}
               min={1}
               max={maxCount}
               step={1}
-              disabled={!multiOn || busyCount || !setCount}
+              disabled={!multiOn || busyCount}
               onChange={(value) =>
                 setCountDraft(Math.max(1, Math.min(maxCount, Math.round(Number(value) || 1))))
               }
             />
             <Stack gap={4}>
               <Button
-                disabled={!multiOn || !setCount || busyCount || countDraft === currentCount}
+                disabled={!multiOn || countDraft === currentCount || busyCount}
                 onClick={() => {
                   void applyCount()
                 }}

@@ -28,6 +28,8 @@
   "action.taunt_set_count": "1回の句数を設定",
   "action.taunt_set_multi": "1回に複数句スイッチ",
   "panel.multiLabel": "1回に複数句",
+  "panel.multiEnabled": "オン",
+  "panel.multiDisabled": "オフ",
   "panel.multiOn": "オン：1回に複数句。",
   "panel.multiOff": "オフ：1句だけ。",
   "panel.multiNeeded": "先に「1回に複数句」をオンにしてください。",

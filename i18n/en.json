@@ -28,6 +28,8 @@
   "action.taunt_set_count": "Set lines per taunt",
   "action.taunt_set_multi": "Multiple-lines switch",
   "panel.multiLabel": "Say multiple lines at once",
+  "panel.multiEnabled": "On",
+  "panel.multiDisabled": "Off",
   "panel.multiOn": "On: multiple lines per taunt.",
   "panel.multiOff": "Off: one line only.",
   "panel.multiNeeded": "Turn on the multiple-lines switch first.",

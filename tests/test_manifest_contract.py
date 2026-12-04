@@ -170,6 +170,7 @@ def test_locale_files_are_complete_and_consistent() -> None:
                     "panel.countCard", "panel.countHint", "panel.countApply",
                     "panel.countApplied",
                     "panel.multiLabel", "panel.multiOn", "panel.multiOff",
+                    "panel.multiEnabled", "panel.multiDisabled",
                     "panel.multiNeeded", "panel.oneLine"):
             assert data[key].strip(), (locale, key)
         if base is None:
@@ -223,6 +224,11 @@ def test_panel_tsx_respects_the_hosted_runtime_rules() -> None:
     assert "min={1}" in source and "max={maxLevel}" in source
     assert "step={0.02}" in source  # continuous drag, level is rounded
     assert 'shownPercent + "%"' in source
+    # The multi-line switch must stay clickable even if props.actions is empty:
+    # it flips optimistically and only reverts when the backend call fails.
+    assert "Switch" in source
+    assert "taunt_set_multi" in source
+    assert "disabled={!setMulti" not in source
     assert "useDebouncedState" not in source
     # Only the host UI kit may be imported (plus relative files, which we do not use).
     for specifier in re.findall(r'from\s+"([^"]+)"', source):
