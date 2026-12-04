@@ -1,6 +1,7 @@
 import {
   Button,
   Card,
+  Inline,
   NumberInput,
   Page,
   RefreshButton,
@@ -230,27 +231,8 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
     >
       <Stack gap={12}>
         <Card title={t("panel.levelCard", { defaultValue: "强度" })}>
-          <Stack gap={10}>
-            <SegmentedControl
-              value={shownLevel}
-              options={levelOptions}
-              disabled={!setLevel}
-              onChange={(value) => {
-                pickLevel(Number(value))
-              }}
-            />
-            <Slider
-              value={rawLevel}
-              min={1}
-              max={maxLevel}
-              step={0.02}
-              disabled={!setLevel}
-              onChange={(value) => {
-                dragLevel(Number(value))
-              }}
-            />
-            <Text>{shownPercent + "%"}</Text>
-            <Stack gap={4}>
+          <Stack gap={8}>
+            <Inline justify="space-between" align="center">
               <StatusBadge
                 tone="primary"
                 label={
@@ -261,12 +243,38 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
                   })
                 }
               />
-              <Text>
-                {t("panel.level." + shownLevel + ".hint", {
-                  defaultValue: LEVEL_HINT_FALLBACK[shownLevel] || "",
-                })}
-              </Text>
+              <Text>{shownPercent + "%"}</Text>
+            </Inline>
+            <Stack gap={2}>
+              <Slider
+                value={rawLevel}
+                min={1}
+                max={maxLevel}
+                step={0.02}
+                disabled={!setLevel}
+                onChange={(value) => {
+                  dragLevel(Number(value))
+                }}
+              />
+              <Inline justify="space-between">
+                {levelOptions.map((option) => (
+                  <Text key={String(option.value)}>{String(option.value)}</Text>
+                ))}
+              </Inline>
             </Stack>
+            <SegmentedControl
+              value={shownLevel}
+              options={levelOptions}
+              disabled={!setLevel}
+              onChange={(value) => {
+                pickLevel(Number(value))
+              }}
+            />
+            <Text>
+              {t("panel.level." + shownLevel + ".hint", {
+                defaultValue: LEVEL_HINT_FALLBACK[shownLevel] || "",
+              })}
+            </Text>
           </Stack>
         </Card>
 
