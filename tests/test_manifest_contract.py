@@ -102,7 +102,7 @@ def test_required_entries_and_tool_exist_and_are_async() -> None:
     for required in ("taunt_now", "taunt_speak", "taunt_proactive", "taunt_preview",
                      "taunt_library", "taunt_status", "taunt_mode",
                      "taunt_set_intensity", "taunt_set_language", "taunt_set_count",
-                     "taunt_set_multi"):
+                     "taunt_set_multi", "taunt_set_strength"):
         assert required in entry_ids, required
     assert tool_names == ["neko_taunt"], tool_names
     assert len(entry_ids) == len(set(entry_ids)), "duplicate @plugin_entry ids"
@@ -157,7 +157,7 @@ def test_locale_files_are_complete_and_consistent() -> None:
         assert data["plugin.description"].strip()
         for key in ("taunt_speak", "taunt_preview", "taunt_library", "taunt_status",
                     "taunt_set_intensity", "taunt_set_language", "taunt_set_count",
-                    "taunt_set_multi"):
+                    "taunt_set_multi", "taunt_set_strength"):
             assert data[f"action.{key}"].strip(), (locale, key)
         # The hosted control panel resolves its strings through the same bundle.
         for key in ("panel.title", "panel.subtitle", "panel.boundary",
@@ -171,7 +171,10 @@ def test_locale_files_are_complete_and_consistent() -> None:
                     "panel.countApplied",
                     "panel.multiLabel", "panel.multiOn", "panel.multiOff",
                     "panel.multiEnabled", "panel.multiDisabled",
-                    "panel.multiNeeded", "panel.oneLine"):
+                    "panel.multiNeeded", "panel.oneLine",
+                    "panel.strengthLabel", "panel.strengthHint",
+                    "panel.strengthMaxHint", "panel.strengthMax.1",
+                    "panel.strengthMax.2", "panel.strengthMax.3"):
             assert data[key].strip(), (locale, key)
         if base is None:
             base = set(data)
@@ -216,14 +219,14 @@ def test_panel_tsx_respects_the_hosted_runtime_rules() -> None:
         "import(",
     ):
         assert banned not in source, f"hosted TSX must not use {banned}"
-    # Intensity keeps the 1-5 level buttons AND a draggable percentage bar.
-    # The bar is five discrete stops (the level is a fixed 1-5 setting) and the
-    # percentage is only a label, so the thumb never snaps backwards.
+    # Level chips ("models") + a 0-100 output-strength bar underneath, plus a
+    # cycling animation once the bar is maxed out.
     assert "Slider" in source
     assert "SegmentedControl" in source
-    assert "min={1}" in source and "max={maxLevel}" in source
-    assert "step={0.02}" in source  # continuous drag, level is rounded
-    assert 'shownPercent + "%"' in source
+    assert "min={0}" in source and "max={100}" in source
+    assert "taunt_set_strength" in source
+    assert "MAX_LABELS" in source
+    assert "setInterval(" in source
     # The multi-line switch must stay clickable even if props.actions is empty:
     # it flips optimistically and only reverts when the backend call fails.
     assert "Switch" in source
@@ -252,6 +255,9 @@ def test_panel_context_and_action_are_wired_to_the_manifest() -> None:
     # The multi-line switch gates the count.
     assert "taunt_set_multi" in _decorated_ids(tree, "action", "id")
     assert "taunt_set_multi" in _decorated_ids(tree, "plugin_entry", "id")
+    # Output strength has its own action/entry pair.
+    assert "taunt_set_strength" in _decorated_ids(tree, "action", "id")
+    assert "taunt_set_strength" in _decorated_ids(tree, "plugin_entry", "id")
 
 
 def test_config_schema_covers_every_manifest_key() -> None:

@@ -16,6 +16,7 @@ import {
   useEffect,
   useLocalState,
   useRef,
+  useState,
   useToast,
 } from "@neko/plugin-ui"
 import type { HostedAction, PluginSurfaceProps } from "@neko/plugin-ui"
@@ -51,6 +52,7 @@ type PanelState = {
   max_intensity?: number
   intensity_name?: string
   taunt_count?: number
+  output_strength?: number
   multi_line?: boolean
   min_count?: number
   max_count?: number
@@ -132,46 +134,75 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
       ? state.language_native + " · " + state.language_name
       : state.language_native || state.language_name || currentLanguage
 
-  // Five fixed levels shown as a percentage bar: 20/40/60/80/100%.
-  // Continuous drag, fixed levels: the thumb follows the pointer smoothly and
-  // the *setting* is the nearest of the five fixed levels.  Nothing is written
-  // back into the slider state, so it can be slid back and forth without
-  // snapping.
+  // Level chips are the "model" of the taunt; the bar underneath is the
+  // output strength 0-100 (like a thinking-effort dial).  Both are optimistic
+  // and flush into the backend after the interaction settles.
   const [levelDraft, setLevelDraft] = useLocalState<number>("tauntLevelDraft", current)
-  const rawLevel = Math.max(1, Math.min(maxLevel, Number(levelDraft) || current))
-  const shownLevel = Math.max(1, Math.min(maxLevel, Math.round(rawLevel)))
-  // 0% = level 1, 100% = level 5, continuous while dragging.
-  const shownPercent = Math.max(
-    0,
-    Math.min(100, Math.round(((rawLevel - 1) / Math.max(1, maxLevel - 1)) * 100)),
-  )
+  const shownLevel = Math.max(1, Math.min(maxLevel, Math.round(Number(levelDraft) || current)))
   const appliedLevel = useRef<number>(current)
+
+  const strengthSaved =
+    typeof state.output_strength === "number" ? state.output_strength : 100
+  const [strengthDraft, setStrengthDraft] = useLocalState<number>("tauntStrengthDraft", strengthSaved)
+  const strengthValue = Math.max(0, Math.min(100, Math.round(Number(strengthDraft) || 0)))
+  const appliedStrength = useRef<number>(strengthSaved)
+  const [pulse, setPulse] = useState(0)
 
   const levelOptions = Array.from({ length: maxLevel }, (_, index) => index + 1).map((level) => ({
     value: level,
     label: t("panel.level." + level, { defaultValue: LEVEL_FALLBACK[level] }),
   }))
 
-  function pickLevel(level: number) {
-    // Buttons snap exactly onto a fixed level.
-    setLevelDraft(Math.max(1, Math.min(maxLevel, Math.round(level))))
-  }
+  const MAX_LABELS = [
+    t("panel.strengthMax.1", { defaultValue: "🔥 拉满！" }),
+    t("panel.strengthMax.2", { defaultValue: "⚡ 拉满 MAX ⚡" }),
+    t("panel.strengthMax.3", { defaultValue: "💥 拉满！" }),
+  ]
 
-  function dragLevel(value: number) {
-    // Keep the raw (fractional) position so the thumb moves continuously.
-    setLevelDraft(Math.max(1, Math.min(maxLevel, Number(value) || 1)))
+  function pickLevel(level: number) {
+    // Chips snap exactly onto a fixed level.
+    setLevelDraft(Math.max(1, Math.min(maxLevel, Math.round(level))))
   }
 
   useEffect(() => {
     if (shownLevel === appliedLevel.current) return
-    // Let the thumb travel freely; commit once the drag settles.  The timer
-    // only delays the call, it never writes back into the slider state, so the
-    // knob cannot snap backwards mid-drag.
     const timer = setTimeout(() => {
       void applyLevel(shownLevel)
     }, 350)
     return () => clearTimeout(timer)
   }, [shownLevel])
+
+  useEffect(() => {
+    if (strengthValue === appliedStrength.current) return
+    const timer = setTimeout(() => {
+      void applyStrength(strengthValue)
+    }, 350)
+    return () => clearTimeout(timer)
+  }, [strengthValue])
+
+  // Pull-to-max animation: while the bar is at 100% the badge cycles.
+  useEffect(() => {
+    if (strengthValue < 100) {
+      setPulse(0)
+      return
+    }
+    const timer = setInterval(() => setPulse((value) => (value + 1) % MAX_LABELS.length), 450)
+    return () => clearInterval(timer)
+  }, [strengthValue >= 100 ? 1 : 0])
+
+  async function applyStrength(next: number) {
+    const value = Math.max(0, Math.min(100, Math.round(Number(next) || 0)))
+    if (value === appliedStrength.current) return
+    appliedStrength.current = value
+    try {
+      await props.api.call("taunt_set_strength", { strength: value })
+      await props.api.refresh()
+    } catch (error) {
+      appliedStrength.current = strengthSaved
+      setStrengthDraft(strengthSaved)
+      toast.error(t("panel.failed", { defaultValue: "调整失败，请稍后再试。" }))
+    }
+  }
 
   async function applyLevel(next: number) {
     const level = Math.max(1, Math.min(maxLevel, Math.round(Number(next) || 1)))
@@ -264,38 +295,8 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
       subtitle={t("panel.subtitle", { defaultValue: "决定猫娘骂你有多欠揍。" })}
     >
       <Stack gap={12}>
-        <Card title={t("panel.levelCard", { defaultValue: "强度" })}>
+        <Card title={t("panel.levelCard", { defaultValue: "嘲讽档位" })}>
           <Stack gap={8}>
-            <Inline justify="space-between" align="center">
-              <StatusBadge
-                tone="primary"
-                label={
-                  shownLevel +
-                  " · " +
-                  t("panel.level." + shownLevel, {
-                    defaultValue: LEVEL_FALLBACK[shownLevel] || "",
-                  })
-                }
-              />
-              <Text>{shownPercent + "%"}</Text>
-            </Inline>
-            <Stack gap={2}>
-              <Slider
-                value={rawLevel}
-                min={1}
-                max={maxLevel}
-                step={0.02}
-                disabled={!setLevel}
-                onChange={(value) => {
-                  dragLevel(Number(value))
-                }}
-              />
-              <Inline justify="space-between">
-                {levelOptions.map((option) => (
-                  <Text key={String(option.value)}>{String(option.value)}</Text>
-                ))}
-              </Inline>
-            </Stack>
             <SegmentedControl
               value={shownLevel}
               options={levelOptions}
@@ -304,6 +305,46 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
                 pickLevel(Number(value))
               }}
             />
+            <Inline justify="space-between" align="center">
+              <Text>{t("panel.strengthLabel", { defaultValue: "输出强度" })}</Text>
+              <Text>{strengthValue + "%"}</Text>
+            </Inline>
+            <Slider
+              value={strengthValue}
+              min={0}
+              max={100}
+              step={1}
+              onChange={(value) => {
+                setStrengthDraft(Math.max(0, Math.min(100, Math.round(Number(value) || 0))))
+              }}
+            />
+            {strengthValue >= 100 ? (
+              <Inline justify="space-between" align="center">
+                <StatusBadge
+                  tone={pulse % 2 === 0 ? "primary" : "success"}
+                  label={MAX_LABELS[pulse % MAX_LABELS.length]}
+                />
+                <Text>{t("panel.strengthMaxHint", { defaultValue: "输出拉满，嘲讽力度最大。" })}</Text>
+              </Inline>
+            ) : (
+              <Text>
+                {t("panel.strengthHint", {
+                  defaultValue: "越低越像普通吐槽，越高越欠揍；拖到 100% 拉满输出。",
+                })}
+              </Text>
+            )}
+            <Inline justify="space-between" align="center">
+              <StatusBadge
+                tone="info"
+                label={
+                  shownLevel +
+                  " · " +
+                  t("panel.level." + shownLevel, {
+                    defaultValue: LEVEL_FALLBACK[shownLevel] || "",
+                  })
+                }
+              />
+            </Inline>
             <Text>
               {t("panel.level." + shownLevel + ".hint", {
                 defaultValue: LEVEL_HINT_FALLBACK[shownLevel] || "",

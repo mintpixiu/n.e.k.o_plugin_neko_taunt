@@ -285,6 +285,23 @@ def test_bundle_count_is_configurable_and_keeps_the_language() -> None:
     assert len({line.id for line in big}) == 20
 
 
+def test_output_strength_scales_the_prompt() -> None:
+    assert lines.clamp_strength(-5) == 0
+    assert lines.clamp_strength(57) == 57
+    assert lines.clamp_strength(500) == 100
+    assert lines.clamp_strength(None) == 100
+
+    assert "拉满" in lines.strength_clause(100)
+    assert "克制" in lines.strength_clause(0)
+    assert "正常发挥" in lines.strength_clause(50)
+
+    line = lines.LINES[0]
+    assert "输出强度：100%" in lines.delivery_prompt(line, strength=100)
+    assert "输出强度：20%" in lines.delivery_prompt(line, strength=20)
+    # The safety rules survive any strength.
+    assert lines.TAUNT_RULES.split("；")[0] in lines.delivery_prompt(line, strength=100)
+
+
 def test_multi_line_prompt_says_how_many_lines() -> None:
     japanese = lines.sample_lines(2, language="ja", limit=2)
     prompt = lines.delivery_prompt(japanese[0], extra=(japanese[1],))

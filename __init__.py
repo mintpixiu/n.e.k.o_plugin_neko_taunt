@@ -181,6 +181,20 @@ COUNT_SCHEMA: Dict[str, Any] = {
     "required": ["count"],
 }
 
+STRENGTH_SCHEMA: Dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "strength": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 100,
+            "description": "输出强度 0-100（像思考档位的滑杆）：越低越像普通吐槽，100 为拉满输出。",
+        },
+    },
+    "required": ["strength"],
+}
+
 MULTI_SCHEMA: Dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -289,8 +303,13 @@ TAUNT_SET_COUNT_DESCRIPTION = (
     "需要同时打开「一次说多句」开关（taunt_set_multi）才生效。"
 )
 
-TAUNT_SET_MULTI_DESCRIPTION = (
-    "开关「一次说多句」：关闭时无论 taunt_count 设成多少都只回一句；"
+TAUNT_SET_STRENGTH_DESCRIPTION = (
+    "设置嘲讽的输出强度（0-100，类似 AI 的思考档位滑杆）："
+    "越低越像普通吐槽、越克制；越高语气越欠揍；100 为拉满输出（仍然是玩闹，不得越界）。"
+    "控制面板的进度条走的就是这个入口，主动搭话与自动嘲讽也按这个强度输出。"
+)
+
+TAUNT_SET_MULTI_DESCRIPTION = (    "开关「一次说多句」：关闭时无论 taunt_count 设成多少都只回一句；"
     "打开后按 taunt_count（1-30）连着输出。控制面板的开关走的就是这个入口，"
     "主动搭话与自动嘲讽也受它控制。"
 )
@@ -542,6 +561,7 @@ class NekoTauntPlugin(NekoPluginBase):
             include_romaji=include_romaji,
             include_translation=include_translation,
             extra=extra,
+            strength=int(self._cfg.get("output_strength", 100)),
         )
         self._record_delivery(bundle)
         return data
@@ -574,6 +594,7 @@ class NekoTauntPlugin(NekoPluginBase):
             include_translation=bool(self._cfg.get("include_translation", True)),
             auto=auto,
             extra=tuple(bundle[1:]),
+            strength=int(self._cfg.get("output_strength", 100)),
         )
         if proactive:
             event_type = "proactive_taunt"
@@ -645,6 +666,7 @@ class NekoTauntPlugin(NekoPluginBase):
             "max_intensity": 5,
             "intensity_name": lines.INTENSITY_LABELS.get(level, ""),
             "taunt_count": int(self._cfg.get("taunt_count", 1)),
+            "output_strength": int(self._cfg.get("output_strength", 100)),
             "multi_line": bool(self._cfg.get("multi_line", False)),
             "min_count": 1,
             "max_count": 30,
@@ -1167,6 +1189,52 @@ class NekoTauntPlugin(NekoPluginBase):
             "previous_language": previous,
             "persisted": persisted,
             "sample": lines.as_payload(sample[0]) if sample else None,
+        })
+
+    @ui.action(
+        id="taunt_set_strength",
+        label="设置输出强度",
+        icon="sliders",
+        tone="default",
+        order=65,
+    )
+    @plugin_entry(
+        id="taunt_set_strength",
+        name="设置输出强度",
+        description=TAUNT_SET_STRENGTH_DESCRIPTION,
+        input_schema=STRENGTH_SCHEMA,
+        llm_result_fields=["summary"],
+        metadata={"result_kind": "event", "expires_in_s": 30},
+    )
+    async def taunt_set_strength_entry(
+        self,
+        *,
+        strength: Any = None,
+        **_,
+    ):
+        previous = int(self._cfg.get("output_strength", 100))
+        resolved = lines.clamp_strength(strength, previous)
+        self._cfg = lines.normalize_config({**self._cfg, "output_strength": resolved})
+
+        persisted = False
+        try:
+            await self.config.update({"taunt": dict(self._cfg)}, timeout=5.0)
+            persisted = True
+            self._config_write_at = time.time()
+        except Exception as exc:
+            self.logger.warning("[neko_taunt] config persist failed: {}", type(exc).__name__)
+
+        summary = (
+            f"嘲讽输出强度已设为 {resolved}%"
+            + ("（拉满！）" if resolved >= 100 else "")
+            + ("（已写入配置）" if persisted else "（仅本次运行生效）")
+        )
+        self.logger.info("[neko_taunt] strength {} -> {}", previous, resolved)
+        return Ok({
+            "summary": summary,
+            "strength": resolved,
+            "previous_strength": previous,
+            "persisted": persisted,
         })
 
     @ui.action(

@@ -46,6 +46,26 @@
             "ko": "1 살랑살랑 / 2 표준 메스가키 / 3 더 짓궂게 / 4 더 독설 / 5 한계까지. 모두 장난입니다."
           }
         },
+        "output_strength": {
+          "type": "integer",
+          "title": "输出强度",
+          "description": "0-100，像 AI 的思考档位：越低越克制，100 为拉满输出。",
+          "minimum": 0,
+          "maximum": 100,
+          "default": 100,
+          "x-title-i18n": {
+            "zh-CN": "输出强度",
+            "en": "Output strength",
+            "ja": "出力の強さ",
+            "ko": "출력 강도"
+          },
+          "x-description-i18n": {
+            "zh-CN": "0-100，像 AI 的思考档位：越低越克制，100 为拉满输出。",
+            "en": "0-100 like a thinking-effort dial: lower is an ordinary jab, 100 maxes it out.",
+            "ja": "0〜100。低いほど控えめ、100で最大出力です。",
+            "ko": "0~100. 낮을수록 담백하고, 100이면 최대 출력입니다."
+          }
+        },
         "multi_line": {
           "type": "boolean",
           "title": "一次说多句",

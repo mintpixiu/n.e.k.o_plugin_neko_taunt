@@ -23,6 +23,10 @@ multi_line = false
 # different country per line (cycling once all twelve are used).
 taunt_count = 1
 
+# Output strength 0-100.  Low = an ordinary jab; 100 = all-out taunt
+# (still playful, the safety rules always apply).
+output_strength = 100
+
 # Timed taunts are opt-in.  Enabling this makes the plugin push a taunt every
 # `auto_taunt_interval_minutes` while the host is running, up to
 # `auto_taunt_max_per_session` times per plugin session, never inside

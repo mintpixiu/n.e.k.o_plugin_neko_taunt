@@ -93,6 +93,7 @@ TAUNT_RULES = (
 DEFAULT_CONFIG: dict[str, Any] = {
     "default_language": "ja",
     "default_intensity": 2,
+    "output_strength": 100,
     "multi_line": False,
     "taunt_count": 1,
     "auto_taunt": False,
@@ -959,6 +960,16 @@ def clamp_intensity(value: Any, default: int = 2) -> int:
     return max(1, min(5, number))
 
 
+def clamp_strength(value: Any, default: int = 100) -> int:
+    """Output strength of the taunt, 0-100 (like a thinking-effort dial)."""
+
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        number = int(default)
+    return max(0, min(100, number))
+
+
 def clamp_count(value: Any, default: int = 1) -> int:
     """How many taunt lines one delivery contains (1-30)."""
 
@@ -1031,6 +1042,7 @@ def normalize_config(raw: Any) -> dict[str, Any]:
             1, min(50, _safe_int(data.get("auto_taunt_max_per_session", 8), 8))
         ),
         "auto_taunt_category": normalize_category(data.get("auto_taunt_category", "auto")),
+        "output_strength": clamp_strength(data.get("output_strength", 100)),
         "quiet_hours": str(data.get("quiet_hours", "23:00-08:00") or "")[:32],
         "include_romaji": _as_bool(data.get("include_romaji", True), True),
         "include_translation": _as_bool(data.get("include_translation", True), True),
@@ -1556,6 +1568,22 @@ def sample_mixed(
     return picked
 
 
+def strength_clause(strength: Any) -> str:
+    """Describe the output strength (0-100) to the dialogue model."""
+
+    value = clamp_strength(strength, 100)
+    if value >= 100:
+        return (
+            "输出强度：100%（拉满！把嘲讽的语气、尾音和欠揍程度开到最大，"
+            "但依然只是玩闹，不得越界）"
+        )
+    if value >= 70:
+        return f"输出强度：{value}%（用力一点，语气更欠揍、更得意）"
+    if value >= 30:
+        return f"输出强度：{value}%（正常发挥就好）"
+    return f"输出强度：{value}%（克制一点，轻轻带过，像普通吐槽）"
+
+
 def delivery_prompt(
     line: TauntLine,
     *,
@@ -1564,6 +1592,7 @@ def delivery_prompt(
     include_translation: bool = True,
     auto: bool = False,
     extra: Sequence[TauntLine] = (),
+    strength: Any = 100,
 ) -> str:
     """Build the instruction the dialogue model receives.
 
@@ -1603,6 +1632,7 @@ def delivery_prompt(
         )
         if situation.strip():
             parts.append(f"可以自然地带一句当前情境：{situation.strip()[:120]}")
+        parts.append(strength_clause(strength))
         parts.append("规则：" + TAUNT_RULES)
         return "\n".join(parts)
 
@@ -1635,6 +1665,7 @@ def delivery_prompt(
         )
     if situation.strip():
         parts.append(f"可以自然地带一句当前情境：{situation.strip()[:120]}")
+    parts.append(strength_clause(strength))
     parts.append("规则：" + TAUNT_RULES)
     return "\n".join(parts)
 
