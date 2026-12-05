@@ -11,7 +11,22 @@
           "type": "string",
           "title": "默认语言",
           "description": "auto 会按宿主语言回退；ja 为默认，因为语录库以日语为主。mix 以日语为主，随机混入其他 11 种语言。",
-          "enum": ["auto", "ja", "zh", "tw", "en", "ko", "es", "fr", "de", "ru", "th", "vi", "id", "mix"],
+          "enum": [
+            "auto",
+            "ja",
+            "zh",
+            "tw",
+            "en",
+            "ko",
+            "es",
+            "fr",
+            "de",
+            "ru",
+            "th",
+            "vi",
+            "id",
+            "mix"
+          ],
           "default": "ja",
           "x-title-i18n": {
             "zh-CN": "默认语言",
@@ -64,6 +79,24 @@
             "en": "0-100 like a thinking-effort dial: lower is an ordinary jab, 100 maxes it out.",
             "ja": "0〜100。低いほど控えめ、100で最大出力です。",
             "ko": "0~100. 낮을수록 담백하고, 100이면 최대 출력입니다."
+          }
+        },
+        "double_output": {
+          "type": "boolean",
+          "title": "双倍输出",
+          "description": "打开后多句模式下的句数 ×2，提示词也会要求力度翻倍。",
+          "default": false,
+          "x-title-i18n": {
+            "zh-CN": "双倍输出",
+            "en": "Double output",
+            "ja": "倍増出力",
+            "ko": "2배 출력"
+          },
+          "x-description-i18n": {
+            "zh-CN": "打开后多句模式下的句数 ×2，提示词也会要求力度翻倍。",
+            "en": "On: line count ×2 in multi-line mode and the prompt asks for double force.",
+            "ja": "オンにすると複数句モードで句数 ×2、プロンプトも倍の強さを要求します。",
+            "ko": "켜면 여러 문장 모드에서 문장 수 ×2, 프롬프트도 2배 강도를 요구합니다."
           }
         },
         "multi_line": {
@@ -160,50 +193,22 @@
           "type": "string",
           "title": "自动嘲讽偏好的分类",
           "description": "auto = 按权重随机；idle = 猫娘还没到/等待；也可固定为其他分类。",
-          "enum": ["auto", "zako", "clumsy", "slow", "lose", "idle", "clingy", "praise"],
+          "enum": [
+            "auto",
+            "zako",
+            "clumsy",
+            "slow",
+            "lose",
+            "idle",
+            "clingy",
+            "praise"
+          ],
           "default": "auto",
           "x-title-i18n": {
             "zh-CN": "自动嘲讽偏好的分类",
             "en": "Preferred auto-taunt mood",
             "ja": "自動罵倒の気分",
             "ko": "자동 놀리기 분위기"
-          }
-        },
-        "follow_host_proactive": {
-          "type": "boolean",
-          "title": "跟随宿主主动搭话",
-          "description": "开启后，只有 N.E.K.O 的「主动搭话」开关打开时才会自动嘲讽；宿主关闭时绝不主动打扰。",
-          "default": true,
-          "x-title-i18n": {
-            "zh-CN": "跟随宿主主动搭话",
-            "en": "Follow host proactive chat",
-            "ja": "ホストの自発会話に追従",
-            "ko": "호스트 선제 대화 따르기"
-          },
-          "x-description-i18n": {
-            "zh-CN": "开启后，只有 N.E.K.O 的「主动搭话」开关打开时才会自动嘲讽；宿主关闭时绝不主动打扰。",
-            "en": "When on, auto-taunts only fire while N.E.K.O's own proactive-chat switch is on.",
-            "ja": "オンの場合、N.E.K.O の自発会話スイッチがオンのときだけ自動罵倒します。",
-            "ko": "켜면 N.E.K.O의 선제 대화 스위치가 켜져 있을 때만 자동으로 놀립니다."
-          }
-        },
-        "proactive_delivery": {
-          "type": "string",
-          "title": "主动搭话投递方式",
-          "description": "join = 融进 N.E.K.O 自己那轮主动搭话，台词进上下文但不另起一轮；separate = 立刻单独说一句。",
-          "enum": ["join", "separate"],
-          "default": "join",
-          "x-title-i18n": {
-            "zh-CN": "主动搭话投递方式",
-            "en": "Proactive delivery",
-            "ja": "自発会話への渡し方",
-            "ko": "선제 대화 전달 방식"
-          },
-          "x-description-i18n": {
-            "zh-CN": "join = 融进 N.E.K.O 自己那轮主动搭话，台词进上下文但不另起一轮；separate = 立刻单独说一句。",
-            "en": "join = ride along with N.E.K.O's own proactive turn (no extra round); separate = speak a taunt turn immediately.",
-            "ja": "join = N.E.K.O 自身の自発会話に乗せる（別ターンを立てない）。separate = すぐ別ターンで言う。",
-            "ko": "join = N.E.K.O 자신의 선제 대화에 얹기(별도 턴 없음). separate = 즉시 따로 한 턴 말하기."
           }
         },
         "quiet_hours": {
@@ -247,6 +252,46 @@
             "en": "Include Chinese meaning",
             "ja": "中国語の意味を含める",
             "ko": "중국어 뜻 포함"
+          }
+        },
+        "follow_host_proactive": {
+          "type": "boolean",
+          "title": "跟随宿主主动搭话",
+          "description": "开启后，只有 N.E.K.O 的「主动搭话」开关打开时才会自动嘲讽；宿主关闭时绝不主动打扰。",
+          "default": true,
+          "x-title-i18n": {
+            "zh-CN": "跟随宿主主动搭话",
+            "en": "Follow host proactive chat",
+            "ja": "ホストの自発会話に追従",
+            "ko": "호스트 선제 대화 따르기"
+          },
+          "x-description-i18n": {
+            "zh-CN": "开启后，只有 N.E.K.O 的「主动搭话」开关打开时才会自动嘲讽；宿主关闭时绝不主动打扰。",
+            "en": "When on, auto-taunts only fire while N.E.K.O's own proactive-chat switch is on.",
+            "ja": "オンの場合、N.E.K.O の自発会話スイッチがオンのときだけ自動罵倒します。",
+            "ko": "켜면 N.E.K.O의 선제 대화 스위치가 켜져 있을 때만 자동으로 놀립니다."
+          }
+        },
+        "proactive_delivery": {
+          "type": "string",
+          "title": "主动搭话投递方式",
+          "description": "join = 融进 N.E.K.O 自己那轮主动搭话，台词进上下文但不另起一轮；separate = 立刻单独说一句。",
+          "enum": [
+            "join",
+            "separate"
+          ],
+          "default": "join",
+          "x-title-i18n": {
+            "zh-CN": "主动搭话投递方式",
+            "en": "Proactive delivery",
+            "ja": "自発会話への渡し方",
+            "ko": "선제 대화 전달 방식"
+          },
+          "x-description-i18n": {
+            "zh-CN": "join = 融进 N.E.K.O 自己那轮主动搭话，台词进上下文但不另起一轮；separate = 立刻单独说一句。",
+            "en": "join = ride along with N.E.K.O's own proactive turn (no extra round); separate = speak a taunt turn immediately.",
+            "ja": "join = N.E.K.O 自身の自発会話に乗せる（別ターンを立てない）。separate = すぐ別ターンで言う。",
+            "ko": "join = N.E.K.O 자신의 선제 대화에 얹기(별도 턴 없음). separate = 즉시 따로 한 턴 말하기."
           }
         }
       }

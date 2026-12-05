@@ -38,7 +38,7 @@
   "panel.strengthLabel": "输出强度",
   "panel.strengthHint": "越低越像普通吐槽，越高越欠揍；拖到 100% 拉满输出。",
   "panel.strengthDouble": "双倍",
-  "panel.strengthMaxHint": "⚡ 双倍输出：句数 ×2，语气拉满。",
+  "panel.strengthMaxHint": "⚡ 双倍已开启：句数 ×2，语气拉满。",
   "panel.strengthMax.1": "⚡ 拉满！",
   "panel.strengthMax.2": "⚡⚡ 双倍拉满！",
   "panel.strengthMax.3": "⚡ 拉满 MAX ⚡",
@@ -53,5 +53,11 @@
   "panel.refresh": "刷新",
   "panel.applied": "杂鱼等级已更新。",
   "panel.failed": "调整失败，请稍后再试。",
-  "panel.noAction": "这个面板没有可用的调整动作。"
+  "panel.noAction": "这个面板没有可用的调整动作。",
+  "action.taunt_set_double": "开关双倍输出",
+  "panel.doubleLabel": "⚡ 双倍输出",
+  "panel.doubleEnabled": "已开启",
+  "panel.doubleDisabled": "已关闭",
+  "panel.doubleOn": "已开启：双倍输出（句数 ×2）。",
+  "panel.doubleOff": "已关闭：正常输出数量。"
 }

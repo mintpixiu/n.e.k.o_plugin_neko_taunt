@@ -95,6 +95,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "default_intensity": 2,
     "output_strength": 100,
     "multi_line": False,
+    "double_output": False,
     "taunt_count": 1,
     "auto_taunt": False,
     "auto_taunt_interval_minutes": 0,
@@ -1033,6 +1034,7 @@ def normalize_config(raw: Any) -> dict[str, Any]:
         "default_language": normalize_language(data.get("default_language", "ja"), "ja"),
         "default_intensity": clamp_intensity(data.get("default_intensity", 2)),
         "multi_line": _as_bool(data.get("multi_line", False), False),
+        "double_output": _as_bool(data.get("double_output", False), False),
         "taunt_count": clamp_count(data.get("taunt_count", 1)),
         "auto_taunt": _as_bool(data.get("auto_taunt", False), False),
         "auto_taunt_interval_minutes": max(
@@ -1583,7 +1585,7 @@ def strength_clause(strength: Any) -> str:
     if value >= 100:
         return (
             "输出强度：100%（拉满！把嘲讽的语气、尾音和欠揍程度开到最大，"
-            "双倍输出，但依然只是玩闹，不得越界）"
+            "但依然只是玩闹，不得越界）"
         )
     if value >= 70:
         return f"输出强度：{value}%（用力一点，语气更欠揍、更得意）"
@@ -1601,6 +1603,7 @@ def delivery_prompt(
     auto: bool = False,
     extra: Sequence[TauntLine] = (),
     strength: Any = 100,
+    double: bool = False,
 ) -> str:
     """Build the instruction the dialogue model receives.
 
@@ -1641,6 +1644,8 @@ def delivery_prompt(
         if situation.strip():
             parts.append(f"可以自然地带一句当前情境：{situation.strip()[:120]}")
         parts.append(strength_clause(strength))
+        if double:
+            parts.append("输出倍数：×2（双倍输出已开启，句数和力度都翻倍）")
         parts.append("规则：" + TAUNT_RULES)
         return "\n".join(parts)
 
@@ -1674,6 +1679,8 @@ def delivery_prompt(
     if situation.strip():
         parts.append(f"可以自然地带一句当前情境：{situation.strip()[:120]}")
     parts.append(strength_clause(strength))
+    if double:
+        parts.append("输出倍数：×2（双倍输出已开启，句数和力度都翻倍）")
     parts.append("规则：" + TAUNT_RULES)
     return "\n".join(parts)
 

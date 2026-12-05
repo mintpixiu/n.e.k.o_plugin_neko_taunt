@@ -308,6 +308,16 @@ def test_output_strength_scales_the_prompt() -> None:
     assert lines.TAUNT_RULES.split("；")[0] in lines.delivery_prompt(line, strength=100)
 
 
+def test_double_output_is_a_switch() -> None:
+    line = lines.LINES[0]
+    plain = lines.delivery_prompt(line, strength=100)
+    assert "输出倍数" not in plain
+    doubled = lines.delivery_prompt(line, strength=100, double=True)
+    assert "输出倍数：×2" in doubled
+    # Safety rules survive the double.
+    assert lines.TAUNT_RULES.split("；")[0] in doubled
+
+
 def test_multi_line_prompt_says_how_many_lines() -> None:
     japanese = lines.sample_lines(2, language="ja", limit=2)
     prompt = lines.delivery_prompt(japanese[0], extra=(japanese[1],))

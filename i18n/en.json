@@ -38,7 +38,7 @@
   "panel.strengthLabel": "Output strength",
   "panel.strengthHint": "Lower is an ordinary jab, higher is cheekier; drag to 100% to max it out.",
   "panel.strengthDouble": "DOUBLE",
-  "panel.strengthMaxHint": "⚡ Double output: line count ×2, tone maxed.",
+  "panel.strengthMaxHint": "⚡ Double on: line count ×2, tone maxed.",
   "panel.strengthMax.1": "⚡ MAX!",
   "panel.strengthMax.2": "⚡⚡ DOUBLE MAX!",
   "panel.strengthMax.3": "⚡ MAX ⚡",
@@ -53,5 +53,11 @@
   "panel.refresh": "Refresh",
   "panel.applied": "Zako level updated.",
   "panel.failed": "Could not update the level. Try again.",
-  "panel.noAction": "This panel has no level action available."
+  "panel.noAction": "This panel has no level action available.",
+  "action.taunt_set_double": "Double-output switch",
+  "panel.doubleLabel": "⚡ Double output",
+  "panel.doubleEnabled": "On",
+  "panel.doubleDisabled": "Off",
+  "panel.doubleOn": "On: double output (lines ×2).",
+  "panel.doubleOff": "Off: normal line count."
 }

@@ -53,6 +53,7 @@ type PanelState = {
   intensity_name?: string
   taunt_count?: number
   output_strength?: number
+  double_output?: boolean
   multi_line?: boolean
   min_count?: number
   max_count?: number
@@ -98,6 +99,7 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
   const [busyLanguage, setBusyLanguage] = useLocalState<boolean>("tauntBusyLanguage", false)
   const [busyCount, setBusyCount] = useLocalState<boolean>("tauntBusyCount", false)
   const [busyMulti, setBusyMulti] = useLocalState<boolean>("tauntBusyMulti", false)
+  const [busyDouble, setBusyDouble] = useLocalState<boolean>("tauntBusyDouble", false)
 
   const setLevel = actions.find((action) => action.id === "taunt_set_intensity")
   const setLanguage = actions.find((action) => action.id === "taunt_set_language")
@@ -113,6 +115,9 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
   const multiSaved = state.multi_line === true
   const [multiDraft, setMultiDraft] = useLocalState<boolean | null>("tauntMultiDraft", null)
   const multiOn = typeof multiDraft === "boolean" ? multiDraft : multiSaved
+  const doubleSaved = state.double_output === true
+  const [doubleDraft, setDoubleDraft] = useLocalState<boolean | null>("tauntDoubleDraft", null)
+  const doubleOn = typeof doubleDraft === "boolean" ? doubleDraft : doubleSaved
   const [countDraft, setCountDraft] = useLocalState<number>("tauntCountDraft", currentCount)
 
   const currentLanguage =
@@ -158,7 +163,7 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
     t("panel.strengthMax.2", { defaultValue: "⚡⚡ 双倍拉满！" }),
     t("panel.strengthMax.3", { defaultValue: "⚡ 拉满 MAX ⚡" }),
   ]
-  const doubled = multiOn && strengthValue >= 100
+  const doubled = multiOn && doubleOn
   const effectiveCount = doubled ? Math.min(1000, currentCount * 2) : currentCount
 
   function pickLevel(level: number) {
@@ -182,15 +187,15 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
     return () => clearTimeout(timer)
   }, [strengthValue])
 
-  // Pull-to-max animation: while the bar is at 100% the badge cycles.
+  // Double-output animation: while the ⚡ double switch is on the badge cycles.
   useEffect(() => {
-    if (strengthValue < 100) {
+    if (!doubleOn) {
       setPulse(0)
       return
     }
     const timer = setInterval(() => setPulse((value) => (value + 1) % MAX_LABELS.length), 450)
     return () => clearInterval(timer)
-  }, [strengthValue >= 100 ? 1 : 0])
+  }, [doubleOn ? 1 : 0])
 
   async function applyStrength(next: number) {
     const value = Math.max(0, Math.min(100, Math.round(Number(next) || 0)))
@@ -291,6 +296,26 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
     }
   }
 
+  async function applyDouble(next: boolean) {
+    if (busyDouble || next === doubleOn) return
+    setDoubleDraft(next)
+    setBusyDouble(true)
+    try {
+      await props.api.call("taunt_set_double", { enabled: next })
+      await props.api.refresh()
+      toast.success(
+        next
+          ? t("panel.doubleOn", { defaultValue: "已开启：双倍输出（句数 ×2）。" })
+          : t("panel.doubleOff", { defaultValue: "已关闭：正常输出数量。" }),
+      )
+    } catch (error) {
+      setDoubleDraft(doubleSaved)
+      toast.error(t("panel.failed", { defaultValue: "调整失败，请稍后再试。" }))
+    } finally {
+      setBusyDouble(false)
+    }
+  }
+
   return (
     <Page
       title={t("panel.title", { defaultValue: "杂鱼等级" })}
@@ -310,7 +335,7 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
             <Inline justify="space-between" align="center">
               <Text>{t("panel.strengthLabel", { defaultValue: "输出强度" })}</Text>
               <Text>
-                {strengthValue >= 100
+                {doubleOn
                   ? "⚡⚡ " + t("panel.strengthDouble", { defaultValue: "双倍" }) + " · " + strengthValue + "%"
                   : "⚡ " + strengthValue + "%"}
               </Text>
@@ -324,7 +349,25 @@ export default function TauntLevelPanel(props: PluginSurfaceProps<PanelState>) {
                 setStrengthDraft(Math.max(0, Math.min(100, Math.round(Number(value) || 0))))
               }}
             />
-            {strengthValue >= 100 ? (
+            <Inline justify="space-between" align="center">
+              <Switch
+                checked={doubleOn}
+                disabled={busyDouble}
+                label={t("panel.doubleLabel", { defaultValue: "⚡ 双倍输出" })}
+                onChange={(checked) => {
+                  void applyDouble(Boolean(checked))
+                }}
+              />
+              <StatusBadge
+                tone={doubleOn ? "success" : "default"}
+                label={
+                  doubleOn
+                    ? t("panel.doubleEnabled", { defaultValue: "已开启" })
+                    : t("panel.doubleDisabled", { defaultValue: "已关闭" })
+                }
+              />
+            </Inline>
+            {doubleOn ? (
               <Inline justify="space-between" align="center">
                 <StatusBadge
                   tone={pulse % 2 === 0 ? "primary" : "success"}

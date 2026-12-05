@@ -1,6 +1,6 @@
 [project]
 name = "neko_taunt"
-version = "1.10.0"
+version = "1.11.0"
 description = "Multilingual catgirl taunts for N.E.K.O in 12 languages: hand-written lines across five intensity levels, a no-repeat selector, opt-in auto mode, and a hosted control panel for the taunt level."
 requires-python = ">=3.11"
 authors = [{ name = "呆萌貔貅" }]

@@ -195,6 +195,18 @@ STRENGTH_SCHEMA: Dict[str, Any] = {
     "required": ["strength"],
 }
 
+DOUBLE_SCHEMA: Dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "enabled": {
+            "type": "boolean",
+            "default": False,
+            "description": "双倍输出开关：打开后多句模式下的句数 ×2，提示词也会要求力度翻倍。",
+        },
+    },
+    "required": ["enabled"],
+}
+
 MULTI_SCHEMA: Dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -307,6 +319,12 @@ TAUNT_SET_STRENGTH_DESCRIPTION = (
     "设置嘲讽的输出强度（0-100，类似 AI 的思考档位滑杆）："
     "越低越像普通吐槽、越克制；越高语气越欠揍；100 为拉满输出（仍然是玩闹，不得越界）。"
     "控制面板的进度条走的就是这个入口，主动搭话与自动嘲讽也按这个强度输出。"
+)
+
+TAUNT_SET_DOUBLE_DESCRIPTION = (
+    "开关「双倍输出」：关闭时按配置数量正常输出；打开后多句模式下句数 ×2，"
+    "提示词也会要求力度翻倍（仍然只是玩闹，不得越界）。"
+    "控制面板的 ⚡ 双倍开关走的就是这个入口，主动搭话与自动嘲讽同样生效。"
 )
 
 TAUNT_SET_MULTI_DESCRIPTION = (    "开关「一次说多句」：关闭时无论 taunt_count 设成多少都只回一句；"
@@ -497,7 +515,7 @@ class NekoTauntPlugin(NekoPluginBase):
             wanted = lines.clamp_count(count)
         # 100% output strength is a real double: a multi-line delivery doubles.
         # (With the switch off the delivery stays one line.)
-        if wanted > 1 and int(self._cfg.get("output_strength", 100)) >= 100:
+        if wanted > 1 and bool(self._cfg.get("double_output", False)):
             wanted = min(1000, wanted * 2)
         default_language = str(self._cfg.get("default_language", "ja"))
         requested = lines.normalize_language(language, default_language)
@@ -566,6 +584,7 @@ class NekoTauntPlugin(NekoPluginBase):
             include_translation=include_translation,
             extra=extra,
             strength=int(self._cfg.get("output_strength", 100)),
+            double=bool(self._cfg.get("double_output", False)),
         )
         self._record_delivery(bundle)
         return data
@@ -599,6 +618,7 @@ class NekoTauntPlugin(NekoPluginBase):
             auto=auto,
             extra=tuple(bundle[1:]),
             strength=int(self._cfg.get("output_strength", 100)),
+            double=bool(self._cfg.get("double_output", False)),
         )
         if proactive:
             event_type = "proactive_taunt"
@@ -671,6 +691,7 @@ class NekoTauntPlugin(NekoPluginBase):
             "intensity_name": lines.INTENSITY_LABELS.get(level, ""),
             "taunt_count": int(self._cfg.get("taunt_count", 1)),
             "output_strength": int(self._cfg.get("output_strength", 100)),
+            "double_output": bool(self._cfg.get("double_output", False)),
             "multi_line": bool(self._cfg.get("multi_line", False)),
             "min_count": 1,
             "max_count": 1000,
@@ -1238,6 +1259,53 @@ class NekoTauntPlugin(NekoPluginBase):
             "summary": summary,
             "strength": resolved,
             "previous_strength": previous,
+            "persisted": persisted,
+        })
+
+    @ui.action(
+        id="taunt_set_double",
+        label="双倍输出开关",
+        icon="zap",
+        tone="default",
+        order=78,
+    )
+    @plugin_entry(
+        id="taunt_set_double",
+        name="开关双倍输出",
+        description=TAUNT_SET_DOUBLE_DESCRIPTION,
+        input_schema=DOUBLE_SCHEMA,
+        llm_result_fields=["summary"],
+        metadata={"result_kind": "event", "expires_in_s": 30},
+    )
+    async def taunt_set_double_entry(
+        self,
+        *,
+        enabled: Any = None,
+        **_,
+    ):
+        previous = bool(self._cfg.get("double_output", False))
+        if isinstance(enabled, str):
+            enabled = enabled.strip().lower() in {"1", "true", "yes", "on", "开", "开启"}
+        enabled = bool(enabled)
+        self._cfg = lines.normalize_config({**self._cfg, "double_output": enabled})
+
+        persisted = False
+        try:
+            await self.config.update({"taunt": dict(self._cfg)}, timeout=5.0)
+            persisted = True
+            self._config_write_at = time.time()
+        except Exception as exc:
+            self.logger.warning("[neko_taunt] config persist failed: {}", type(exc).__name__)
+
+        summary = (
+            "「双倍输出」已" + ("开启：句数 ×2" if enabled else "关闭：正常数量")
+            + ("（已写入配置）" if persisted else "（仅本次运行生效）")
+        )
+        self.logger.info("[neko_taunt] double_output {} -> {}", previous, enabled)
+        return Ok({
+            "summary": summary,
+            "double_output": enabled,
+            "previous": previous,
             "persisted": persisted,
         })
 

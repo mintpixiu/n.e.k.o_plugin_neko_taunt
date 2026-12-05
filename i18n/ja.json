@@ -38,7 +38,7 @@
   "panel.strengthLabel": "出力の強さ",
   "panel.strengthHint": "低いほど普通のツッコミ、高いほど意地悪。100%で最大出力です。",
   "panel.strengthDouble": "倍増",
-  "panel.strengthMaxHint": "⚡ 倍増出力：句数 ×2、口調は最大。",
+  "panel.strengthMaxHint": "⚡ 倍増オン：句数 ×2、口調は最大。",
   "panel.strengthMax.1": "⚡ 最大！",
   "panel.strengthMax.2": "⚡⚡ 倍増ラスト！",
   "panel.strengthMax.3": "⚡ MAX ⚡",
@@ -53,5 +53,11 @@
   "panel.refresh": "更新",
   "panel.applied": "ざぁこレベルを更新しました。",
   "panel.failed": "更新できませんでした。もう一度お試しください。",
-  "panel.noAction": "このパネルに使える操作がありません。"
+  "panel.noAction": "このパネルに使える操作がありません。",
+  "action.taunt_set_double": "倍増出力スイッチ",
+  "panel.doubleLabel": "⚡ 倍増出力",
+  "panel.doubleEnabled": "オン",
+  "panel.doubleDisabled": "オフ",
+  "panel.doubleOn": "オン：倍増出力（句数 ×2）。",
+  "panel.doubleOff": "オフ：通常の句数。"
 }

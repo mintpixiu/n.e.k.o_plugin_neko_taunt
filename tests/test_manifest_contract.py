@@ -102,7 +102,7 @@ def test_required_entries_and_tool_exist_and_are_async() -> None:
     for required in ("taunt_now", "taunt_speak", "taunt_proactive", "taunt_preview",
                      "taunt_library", "taunt_status", "taunt_mode",
                      "taunt_set_intensity", "taunt_set_language", "taunt_set_count",
-                     "taunt_set_multi", "taunt_set_strength"):
+                     "taunt_set_multi", "taunt_set_strength", "taunt_set_double"):
         assert required in entry_ids, required
     assert tool_names == ["neko_taunt"], tool_names
     assert len(entry_ids) == len(set(entry_ids)), "duplicate @plugin_entry ids"
@@ -157,7 +157,7 @@ def test_locale_files_are_complete_and_consistent() -> None:
         assert data["plugin.description"].strip()
         for key in ("taunt_speak", "taunt_preview", "taunt_library", "taunt_status",
                     "taunt_set_intensity", "taunt_set_language", "taunt_set_count",
-                    "taunt_set_multi", "taunt_set_strength"):
+                    "taunt_set_multi", "taunt_set_strength", "taunt_set_double"):
             assert data[f"action.{key}"].strip(), (locale, key)
         # The hosted control panel resolves its strings through the same bundle.
         for key in ("panel.title", "panel.subtitle", "panel.boundary",
@@ -175,7 +175,9 @@ def test_locale_files_are_complete_and_consistent() -> None:
                     "panel.strengthLabel", "panel.strengthHint",
                     "panel.strengthDouble",
                     "panel.strengthMaxHint", "panel.strengthMax.1",
-                    "panel.strengthMax.2", "panel.strengthMax.3"):
+                    "panel.strengthMax.2", "panel.strengthMax.3",
+                    "panel.doubleLabel", "panel.doubleEnabled", "panel.doubleDisabled",
+                    "panel.doubleOn", "panel.doubleOff"):
             assert data[key].strip(), (locale, key)
         if base is None:
             base = set(data)
@@ -232,6 +234,9 @@ def test_panel_tsx_respects_the_hosted_runtime_rules() -> None:
     assert "⚡" in source
     assert "×2" in source
     assert "1000" in source
+    # The 2x bonus is a switch, not tied to 100% strength.
+    assert "taunt_set_double" in source
+    assert "doubleOn" in source
     # The multi-line switch must stay clickable even if props.actions is empty:
     # it flips optimistically and only reverts when the backend call fails.
     assert "Switch" in source
@@ -263,6 +268,9 @@ def test_panel_context_and_action_are_wired_to_the_manifest() -> None:
     # Output strength has its own action/entry pair.
     assert "taunt_set_strength" in _decorated_ids(tree, "action", "id")
     assert "taunt_set_strength" in _decorated_ids(tree, "plugin_entry", "id")
+    # Double output is its own switch.
+    assert "taunt_set_double" in _decorated_ids(tree, "action", "id")
+    assert "taunt_set_double" in _decorated_ids(tree, "plugin_entry", "id")
 
 
 def test_config_schema_covers_every_manifest_key() -> None:

@@ -27,6 +27,9 @@ taunt_count = 1
 # (still playful, the safety rules always apply).
 output_strength = 100
 
+# Double-output switch: on = a multi-line delivery says twice as many lines.
+double_output = false
+
 # Timed taunts are opt-in.  Enabling this makes the plugin push a taunt every
 # `auto_taunt_interval_minutes` while the host is running, up to
 # `auto_taunt_max_per_session` times per plugin session, never inside

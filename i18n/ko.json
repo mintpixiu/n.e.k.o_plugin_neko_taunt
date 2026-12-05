@@ -38,7 +38,7 @@
   "panel.strengthLabel": "출력 강도",
   "panel.strengthHint": "낮을수록 평범한 잔소리, 높을수록 더 짓궂습니다. 100%면 최대 출력입니다.",
   "panel.strengthDouble": "2배",
-  "panel.strengthMaxHint": "⚡ 2배 출력: 문장 수 ×2, 말투 최대.",
+  "panel.strengthMaxHint": "⚡ 2배 켜짐: 문장 수 ×2, 말투 최대.",
   "panel.strengthMax.1": "⚡ 최대!",
   "panel.strengthMax.2": "⚡⚡ 2배 최대!",
   "panel.strengthMax.3": "⚡ MAX ⚡",
@@ -53,5 +53,11 @@
   "panel.refresh": "새로고침",
   "panel.applied": "자코 레벨을 업데이트했습니다.",
   "panel.failed": "업데이트하지 못했습니다. 다시 시도해 주세요.",
-  "panel.noAction": "이 패널에서 사용할 수 있는 동작이 없습니다."
+  "panel.noAction": "이 패널에서 사용할 수 있는 동작이 없습니다.",
+  "action.taunt_set_double": "2배 출력 스위치",
+  "panel.doubleLabel": "⚡ 2배 출력",
+  "panel.doubleEnabled": "켜짐",
+  "panel.doubleDisabled": "꺼짐",
+  "panel.doubleOn": "켜짐: 2배 출력(문장 수 ×2).",
+  "panel.doubleOff": "꺼짐: 정상 문장 수."
 }
